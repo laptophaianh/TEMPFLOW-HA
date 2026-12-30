@@ -78,7 +78,7 @@
      <CheckBox x:Name="TopmostCheck" Content="Luôn hiển thị trên cùng" IsChecked="True" Margin="0,7,0,0" Checked="TopmostChanged" Unchecked="TopmostChanged"/>
      <CheckBox x:Name="StartupCheck" Content="Khởi động cùng Windows" Margin="0,7,0,0" Checked="StartupChanged" Unchecked="StartupChanged"/>
      <CheckBox x:Name="GamingModeCheck" Content="Gaming Mode – giảm tần suất đọc cảm biến" Margin="0,7,0,0" Checked="GamingModeChanged" Unchecked="GamingModeChanged"/>
-     <CheckBox x:Name="AutoHideCheck" Content="Tự ẩn khi ứng dụng chạy toàn màn hình" IsChecked="True" Margin="0,7,0,0"/>
+     <CheckBox x:Name="AutoHideCheck" Content="Tự ẩn khi ứng dụng chạy toàn màn hình" IsChecked="True" Margin="0,7,0,0" Checked="AutoHideChanged" Unchecked="AutoHideChanged"/>
      <Border Background="#22FFFFFF" CornerRadius="12" Padding="10" Margin="0,13,0,0">
       <StackPanel>
        <DockPanel><TextBlock Text="WEBSOCKET BRIDGE  •  REAL SENSOR DATA" FontWeight="Bold" Foreground="#DDF6FF"/><TextBlock x:Name="BridgeStatusText" Text="STOPPED" Foreground="#FFB66B" DockPanel.Dock="Right"/></DockPanel>
