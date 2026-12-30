@@ -1,0 +1,31 @@
+name: TEMPFLOW-HA Windows Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore TEMPFLOW.HUD.csproj
+      - name: Build
+        run: dotnet build TEMPFLOW.HUD.csproj --configuration Release --no-restore
+      - name: Publish portable build
+        run: dotnet publish TEMPFLOW.HUD.csproj --configuration Release --no-restore --output publish
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TEMPFLOW-HA-Windows-Portable
+          path: publish/
+          if-no-files-found: error
