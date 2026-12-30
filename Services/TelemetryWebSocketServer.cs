@@ -60,7 +60,7 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
         {
             while (!token.IsCancellationRequested && socket.State == WebSocketState.Open)
             {
-                var result = await socket.ReceiveAsync(buffer, token);
+                var result = await socket.ReceiveAsync(buffer.AsMemory(), token);
                 if (result.MessageType == WebSocketMessageType.Close) break;
             }
         }
@@ -81,7 +81,7 @@ public sealed class TelemetryWebSocketServer : IAsyncDisposable
         {
             var socket = pair.Value;
             if (socket.State != WebSocketState.Open) { clients.TryRemove(pair.Key, out _); continue; }
-            try { await socket.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None); }
+            try { await socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Text, true, CancellationToken.None); }
             catch { clients.TryRemove(pair.Key, out _); try { socket.Abort(); socket.Dispose(); } catch { } }
         }
     }
