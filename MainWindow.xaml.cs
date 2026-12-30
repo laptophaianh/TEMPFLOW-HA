@@ -443,7 +443,11 @@ public partial class MainWindow : Window
         if (fullScreen && IsVisible) Hide();
         else if (!fullScreen && !IsVisible) Show();
     }
-    private void AutoHideChanged(object sender, RoutedEventArgs e)\n    {\n        if (IsLoaded && !applyingSettings) QueueSaveSettings();\n    }\n    private void TopmostChanged(object sender, RoutedEventArgs e)
+    private void AutoHideChanged(object sender, RoutedEventArgs e)
+    {
+        if (IsLoaded && !applyingSettings) QueueSaveSettings();
+    }
+    private void TopmostChanged(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded || applyingSettings) return;
         Topmost = TopmostCheck.IsChecked == true || gamingMode;
