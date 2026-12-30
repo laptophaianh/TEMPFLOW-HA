@@ -92,6 +92,7 @@ public partial class MainWindow : Window
     {
         applyingSettings = true;
         settings = LoadSettings();
+        gamingMode = settings.GamingMode;
         DisplayModeBox.SelectedIndex = Math.Clamp(settings.DisplayMode, 0, 2);
         PlacementBox.SelectedIndex = Math.Clamp(settings.Placement, 0, 5);
         OpacitySlider.Value = settings.Transparency;
