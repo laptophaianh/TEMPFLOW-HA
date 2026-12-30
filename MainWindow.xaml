@@ -3,7 +3,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="TEMPFLOW HUD" Width="720" Height="430" MinWidth="330" MinHeight="76"
  WindowStyle="None" AllowsTransparency="True" Background="Transparent" Topmost="True"
- ShowInTaskbar="True" ResizeMode="CanResizeWithGrip" MouseLeftButtonDown="WindowDrag">
+ ShowInTaskbar="True" ResizeMode="CanResizeWithGrip" MouseLeftButtonDown="WindowDrag" MouseDoubleClick="WindowDoubleClick">
  <Border x:Name="GlassRoot" CornerRadius="20" BorderBrush="#668FE8F5" BorderThickness="1"
   Background="#B9121E30" Padding="14">
   <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="4" Direction="270" Opacity="0.48"/></Border.Effect>
