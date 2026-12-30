@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TEMPFLOW HUD - Liquid Glass Monitor v1.0</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --normal-color: #00E5FF;
+      --warm-color: #FF9100;
+      --hot-color: #FF3D00;
+      --hud-opacity: 0.45;
+      --hud-blur: 18px;
+      --hud-refraction: 0.60;
+      --hud-border-alpha: 0.28;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background-color: #060b14;
+      color: #F5F7FA;
+    }
+
+    /* Windows 11-inspired deep dark slate/blue layered wave wallpaper */
+    .win11-wallpaper {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 75% 25%, rgba(0, 229, 255, 0.14), transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(30, 64, 175, 0.25), transparent 50%),
+        radial-gradient(circle at 52% 48%, rgba(14, 116, 144, 0.16), transparent 55%),
+        linear-gradient(135deg, #050a12 0%, #0a1426 42%, #071222 72%, #040811 100%);
+      z-index: 0;
+    }
+
+    .wave-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.85;
+    }
+
+    /* Authentic Liquid Glass Panel (Control Window) */
+    .liquid-panel {
+      background: linear-gradient(145deg, rgba(18, 28, 45, 0.72), rgba(10, 16, 28, 0.82));
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 0 24px rgba(0, 229, 255, 0.05);
+    }
+
+    /* Dynamic Live Floating HUD Widget */
+    .liquid-hud {
+      background: linear-gradient(
+        135deg,
+        rgba(20, 32, 52, var(--hud-opacity)),
+        rgba(10, 18, 30, calc(var(--hud-opacity) * 0.88))
+      );
+      backdrop-filter: blur(var(--hud-blur)) saturate(160%);
+      -webkit-backdrop-filter: blur(var(--hud-blur)) saturate(160%);
+      border: 1px solid rgba(200, 240, 255, calc(var(--hud-refraction) * 0.55));
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.48),
+        0 0 calc(var(--hud-refraction) * 28px) rgba(0, 229, 255, calc(var(--hud-refraction) * 0.22)),
+        inset 0 1px 0 rgba(255, 255, 255, calc(var(--hud-refraction) * 0.65)),
+        inset 0 -1px 0 rgba(0, 229, 255, calc(var(--hud-refraction) * 0.25)),
+        inset 0 0 calc(var(--hud-refraction) * 32px) rgba(255, 255, 255, calc(var(--hud-refraction) * 0.08));
+      transition:
+        top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        bottom 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        right 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.36s ease,
+        padding 0.36s ease,
+        border-radius 0.36s ease;
+    }
+
+    /* Glassy Range Slider */
+    input[type="range"].glass-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+    }
+
+    input[type="range"].glass-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #e2f5ff;
+      border: 2px solid #00E5FF;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.7);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].glass-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Fan blades continuous rotation */
+    @keyframes spinFan {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .fan-spin {
+      transform-origin: 50% 50%;
+      animation: spinFan 2s linear infinite;
+    }
+
+    /* Subtle pulse for Hot alert */
+    @keyframes hotPulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(255, 61, 0, 0.55)); }
+      50% { filter: drop-shadow(0 0 14px rgba(255, 61, 0, 0.95)); }
+    }
+
+    .icon-hot {
+      animation: hotPulse 1.3s ease-in-out infinite;
+    }
+
+    /* Scrollbar styling inside panel */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    /* Toggle Switch */
+    .toggle-checkbox:checked + .toggle-track {
+      background: linear-gradient(90deg, #00b8d4, #00E5FF);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+    .toggle-checkbox:checked + .toggle-track .toggle-thumb {
+      transform: translateX(18px);
+      background: #ffffff;
+    }
+
+    /* Placement Mini Card */
+    .place-btn.active {
+      border-color: rgba(0, 229, 255, 0.85);
+      background: rgba(0, 229, 255, 0.14);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    /* Windows 11 Taskbar */
+    .win11-taskbar {
+      background: rgba(12, 18, 28, 0.72);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Metric tooltip */
+    .metric-card .metric-tooltip {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .metric-card:hover .metric-tooltip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Click-through visual badge */
+    .click-through-active {
+      pointer-events: none !important;
+    }
+  </style>
+</head>
+<body class="relative h-screen w-screen overflow-hidden">
+
+  <!-- Windows 11 Dark Layered Wallpaper -->
+  <div class="win11-wallpaper"></div>
+  <svg class="wave-layer w-full h-full" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#1e3a5f" stop-opacity="0.35" />
+        <stop offset="50%" stop-color="#0e4a6b" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#060d18" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="waveGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.12" />
+        <stop offset="50%" stop-color="#1e293b" stop-opacity="0.32" />
+        <stop offset="100%" stop-color="#09101d" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <!-- Layered Bloom-like Waves -->
+    <path d="M520,1080 C650,760 880,680 960,480 C1040,280 1200,180 1440,220 C1260,340 1160,520 1180,760 C1200,900 1320,1000 1420,1080 Z" fill="url(#waveGrad1)" />
+    <path d="M680,1080 C760,820 940,660 1120,520 C1300,380 1480,320 1660,390 C1450,510 1310,690 1290,890 C1280,980 1310,1040 1340,1080 Z" fill="url(#waveGrad2)" />
+    <path d="M400,1080 C560,720 790,560 980,380 C1110,255 1230,200 1340,210 C1140,360 990,570 960,860 C950,950 970,1020 1000,1080 Z" fill="rgba(15, 28, 48, 0.45)" stroke="rgba(120, 200, 255, 0.12)" stroke-width="1.2" />
+  </svg>
+
+  <!-- TOP HEADER OVERLAY -->
+  <header id="desktopHeader" class="fixed top-4 left-6 right-6 z-20 flex flex-wrap items-center justify-between gap-3 pointer-events-none transition-opacity duration-300">
+    <div class="pointer-events-auto">
+      <div class="text-[11px] font-semibold tracking-[0.22em] text-cyan-300/80 uppercase">Bản xem trước · Demo Preview</div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,229,255,0.28)]">
+        TEMPFLOW HUD
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-300/85 font-medium">Liquid Glass Monitor v1.0</p>
+    </div>
+
+    <!-- Header Quick Actions -->
+    <div class="pointer-events-auto flex items-center gap-2 flex-wrap">
+      <!-- Live Source Status Pill -->
+      <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900/70 border border-cyan-400/30 backdrop-blur-md shadow-lg">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00E5FF]"></span>
+        <span id="statusText" class="text-cyan-100">Đang mô phỏng</span>
+      </div>
+
+      <!-- Stress Test Button -->
+      <button id="stressBtn" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 backdrop-blur-md transition cursor-pointer">
+        🔥 Test Tải Nặng
+      </button>
+
+      <!-- Pause/Play Telemetry -->
+      <button id="pauseBtn" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-100 border border-white/20 backdrop-blur-md transition cursor-pointer">
+        ⏸ Tạm dừng
+      </button>
+
+      <!-- Toggle Header -->
+      <button id="hideHeaderBtn" title="Ẩn/Hiện tiêu đề" class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/10 hover:bg-white/20 text-slate-200 border border-white/20 backdrop-blur-md transition cursor-pointer">
+        Ẩn tiêu đề
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Mini button to restore header when hidden -->
+  <button id="showHeaderBtn" class="hidden fixed top-3 left-4 z-30 px-3 py-1 rounded-full text-xs font-medium bg-slate-900/80 hover:bg-slate-800 text-cyan-200 border border-cyan-400/30 backdrop-blur-md shadow-lg cursor-pointer">
+    Hiện tiêu đề
+  </button>
+
+  <!-- LEFT CONTROL PANEL WINDOW ("TEMPFLOW - CÀI ĐẶT HUD") -->
+  <aside id="controlPanel" class="fixed left-5 top-[110px] bottom-[62px] w-[92vw] max-w-[540px] z-20 liquid-panel rounded-2xl flex flex-col overflow-hidden transition-all duration-300">
+    <!-- Windows 11 Title Bar -->
+    <div class="flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-white/[0.03]">
+      <div class="flex items-center gap-2.5">
+        <div class="w-5 h-5 rounded-md bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-[0_0_10px_rgba(0,229,255,0.45)]">
+          <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4" />
+            <circle cx="12" cy="12" r="3" fill="currentColor" />
+          </svg>
+        </div>
+        <span class="text-xs font-semibold tracking-wide text-slate-200">TEMPFLOW Control Panel</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="minimizePanelBtn" class="w-7 h-6 rounded hover:bg-white/10 flex items-center justify-center text-slate-300 text-xs transition cursor-pointer" title="Thu gọn">─</button>
+        <button id="resetSettingsBtn" class="w-7 h-6 rounded hover:bg-white/10 flex items-center justify-center text-slate-300 text-[11px] transition cursor-pointer" title="Đặt lại mặc định">↺</button>
+        <button id="togglePanelClose" class="w-7 h-6 rounded hover:bg-red-500/80 flex items-center justify-center text-slate-300 hover:text-white text-xs transition cursor-pointer" title="Đóng/Ẩn bảng">✕</button>
+      </div>
+    </div>
+
+    <!-- Scrollable Settings Content -->
+    <div id="panelBody" class="p-4 overflow-y-auto custom-scroll flex-1 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm sm:text-base font-bold tracking-wide text-white uppercase">TEMPFLOW - CÀI ĐẶT HUD (HUD SETTINGS)</h2>
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 font-semibold">v1.0</span>
+      </div>
+
+      <!-- 2-Column Grid matching the Demo -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+
+        <!-- Card 1: Vị trí hiển thị (Placement) -->
+        <div class="rounded-xl p-3 bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div class="text-xs font-semibold text-slate-200">Vị trí hiển thị (Placement)</div>
+          <div class="flex items-center gap-2">
+            <button data-pos="top_bar" class="place-btn flex-1 rounded-lg border border-white/15 bg-white/[0.03] p-2 text-center hover:border-cyan-400/50 transition cursor-pointer">
+              <div class="h-6 rounded border border-white/20 bg-slate-900/60 relative mb-1">
+                <div class="absolute top-1 left-1 right-1 h-1.5 rounded-sm bg-cyan-400/70"></div>
+              </div>
+              <span class="text-[10px] font-medium text-slate-200">Top Bar</span>
+            </button>
+            <button data-pos="bottom_bar" class="place-btn flex-1 rounded-lg border border-white/15 bg-white/[0.03] p-2 text-center hover:border-cyan-400/50 transition cursor-pointer">
+              <div class="h-6 rounded border border-white/20 bg-slate-900/60 relative mb-1">
+                <div class="absolute bottom-1 left-1 right-1 h-1.5 rounded-sm bg-cyan-400/70"></div>
+              </div>
+              <span class="text-[10px] font-medium text-slate-200">Bottom Bar</span>
+            </button>
+            <!-- 4 Corners Grid -->
+            <div class="grid grid-cols-2 gap-1.5 w-[74px] shrink-0">
+              <button data-pos="tl" class="place-btn py-1.5 rounded-md border border-white/15 bg-white/[0.03] text-[10px] font-bold text-slate-200 hover:border-cyan-400/50 transition cursor-pointer">TL</button>
+              <button data-pos="tr" class="place-btn active py-1.5 rounded-md border border-white/15 bg-white/[0.03] text-[10px] font-bold text-slate-200 hover:border-cyan-400/50 transition cursor-pointer">TR</button>
+              <button data-pos="bl" class="place-btn py-1.5 rounded-md border border-white/15 bg-white/[0.03] text-[10px] font-bold text-slate-200 hover:border-cyan-400/50 transition cursor-pointer">BL</button>
+              <button data-pos="br" class="place-btn py-1.5 rounded-md border border-white/15 bg-white/[0.03] text-[10px] font-bold text-slate-200 hover:border-cyan-400/50 transition cursor-pointer">BR</button>
+            </div>
+          </div>
+          <div class="text-[10px] text-slate-400 text-center">
+            Phím tắt nhanh: <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 font-mono">Ctrl</kbd> + <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 font-mono">Alt</kbd> + <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-cyan-200 font-mono">1..4</kbd>
+          </div>
+        </div>
+
+        <!-- Card 2: Phong cách Liquid Glass (Style) -->
+        <div class="rounded-xl p-3 bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div class="text-xs font-semibold text-slate-200">Phong cách Liquid Glass (Style)</div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] text-slate-300">
+              <span>Độ trong suốt (Transparency)</span>
+              <span id="transparencyVal" class="font-mono text-cyan-300">45%</span>
+            </div>
+            <input id="transparencySlider" type="range" min="10" max="95" value="45" class="glass-slider" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] text-slate-300">
+              <span>Độ mờ kính (Glass Blur)</span>
+              <span id="blurVal" class="font-mono text-cyan-300">75%</span>
+            </div>
+            <input id="blurSlider" type="range" min="0" max="100" value="75" class="glass-slider" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] text-slate-300">
+              <span>Độ phản chiếu (Refraction)</span>
+              <span id="refractionVal" class="font-mono text-cyan-300">60%</span>
+            </div>
+            <input id="refractionSlider" type="range" min="0" max="100" value="60" class="glass-slider" />
+          </div>
+        </div>
+
+        <!-- Card 3: Màu chữ & Cảnh báo (Text & Color) -->
+        <div class="rounded-xl p-3 bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div class="text-xs font-semibold text-slate-200">Màu chữ & Cảnh báo (Text & Color)</div>
+          <div class="grid grid-cols-3 gap-2">
+            <!-- Normal -->
+            <label class="flex flex-col gap-1 cursor-pointer">
+              <span class="text-[10px] text-slate-300 font-medium">Normal</span>
+              <div class="rounded-lg p-1 bg-slate-950/60 border border-white/15">
+                <input id="colorNormal" type="color" value="#00E5FF" class="w-full h-8 rounded cursor-pointer border-0 bg-transparent p-0" />
+                <div id="hexNormal" class="text-[9px] font-mono text-center text-slate-300 mt-0.5">#00E5FF</div>
+              </div>
+            </label>
+            <!-- Warm -->
+            <label class="flex flex-col gap-1 cursor-pointer">
+              <span class="text-[10px] text-slate-300 font-medium">Warm</span>
+              <div class="rounded-lg p-1 bg-slate-950/60 border border-white/15">
+                <input id="colorWarm" type="color" value="#FF9100" class="w-full h-8 rounded cursor-pointer border-0 bg-transparent p-0" />
+                <div id="hexWarm" class="text-[9px] font-mono text-center text-slate-300 mt-0.5">#FF9100</div>
+              </div>
+            </label>
+            <!-- Hot -->
+            <label class="flex flex-col gap-1 cursor-pointer">
+              <span class="text-[10px] text-slate-300 font-medium">Hot</span>
+              <div class="rounded-lg p-1 bg-slate-950/60 border border-white/15">
+                <input id="colorHot" type="color" value="#FF3D00" class="w-full h-8 rounded cursor-pointer border-0 bg-transparent p-0" />
+                <div id="hexHot" class="text-[9px] font-mono text-center text-slate-300 mt-0.5">#FF3D00</div>
+              </div>
+            </label>
+          </div>
+          <div class="text-[10px] text-slate-400">Ngưỡng tự động: &lt; 65°C (Normal) · 65–80°C (Warm) · &gt; 80°C (Hot)</div>
+        </div>
+
+        <!-- Card 4: Bộ Icon 3D (3D Icons Pack) -->
+        <div class="rounded-xl p-3 bg-white/[0.04] border border-white/10 space-y-2.5">
+          <div class="text-xs font-semibold text-slate-200">Bộ Icon 3D (3D Icons Pack)</div>
+          <select id="iconPackSelect" class="w-full rounded-lg bg-slate-950/75 border border-white/15 px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-cyan-400 cursor-pointer">
+            <option value="liquid">Liquid Glass 3D Pack</option>
+            <option value="neon">Minimal Neon 3D</option>
+            <option value="metallic">Classic Metallic</option>
+          </select>
+          <div class="grid grid-cols-3 gap-2 pt-0.5" id="iconPackPreview">
+            <div class="rounded-lg bg-slate-950/50 border border-white/10 p-1.5 flex flex-col items-center justify-center">
+              <div id="prevCpu" class="w-9 h-9"></div>
+              <span class="text-[9px] text-slate-400 mt-0.5">CPU</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/50 border border-white/10 p-1.5 flex flex-col items-center justify-center">
+              <div id="prevGpu" class="w-9 h-9"></div>
+              <span class="text-[9px] text-slate-400 mt-0.5">GPU</span>
+            </div>
+            <div class="rounded-lg bg-slate-950/50 border border-white/10 p-1.5 flex flex-col items-center justify-center">
+              <div id="prevFan" class="w-9 h-9"></div>
+              <span class="text-[9px] text-slate-400 mt-0.5">FAN</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Toggles Row -->
+      <div class="rounded-xl p-3 bg-white/[0.04] border border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Click-through -->
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span class="text-[11px] text-slate-200 leading-tight">Click-through<br><span class="text-[9px] text-slate-400">(Xuyên chuột)</span></span>
+          <div class="relative shrink-0">
+            <input id="toggleClickThrough" type="checkbox" class="sr-only toggle-checkbox" />
+            <div class="toggle-track w-9 h-5 rounded-full bg-slate-700/80 border border-white/15 transition-colors p-0.5">
+              <div class="toggle-thumb w-4 h-4 rounded-full bg-slate-300 shadow transition-transform"></div>
+            </div>
+          </div>
+        </label>
+        <!-- Always on Top -->
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span class="text-[11px] text-slate-200 leading-tight">Luôn hiển thị<br><span class="text-[9px] text-slate-400">(Always on Top)</span></span>
+          <div class="relative shrink-0">
+            <input id="toggleAlwaysOnTop" type="checkbox" checked class="sr-only toggle-checkbox" />
+            <div class="toggle-track w-9 h-5 rounded-full bg-slate-700/80 border border-white/15 transition-colors p-0.5">
+              <div class="toggle-thumb w-4 h-4 rounded-full bg-slate-300 shadow transition-transform"></div>
+            </div>
+          </div>
+        </label>
+        <!-- Start with Windows -->
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span class="text-[11px] text-slate-200 leading-tight">Khởi động cùng<br><span class="text-[9px] text-slate-400">Windows</span></span>
+          <div class="relative shrink-0">
+            <input id="toggleAutoStart" type="checkbox" checked class="sr-only toggle-checkbox" />
+            <div class="toggle-track w-9 h-5 rounded-full bg-slate-700/80 border border-white/15 transition-colors p-0.5">
+              <div class="toggle-thumb w-4 h-4 rounded-full bg-slate-300 shadow transition-transform"></div>
+            </div>
+          </div>
+        </label>
+      </div>
+
+      <!-- Real-time Hardware WebSocket Bridge Card -->
+      <div class="rounded-xl p-3 bg-white/[0.04] border border-white/10 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-semibold text-slate-200">Nguồn dữ liệu thời gian thực (WebSocket Bridge)</div>
+          <button id="openBridgeModalBtn" class="text-[10px] font-semibold text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer">
+            Mã cầu nối C#
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="wsUrlInput" type="text" value="ws://127.0.0.1:8085/ws" class="flex-1 rounded-lg bg-slate-950/75 border border-white/15 px-2.5 py-1.5 text-xs font-mono text-slate-200 outline-none focus:border-cyan-400" />
+          <button id="connectWsBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/40 transition cursor-pointer">
+            Kết nối
+          </button>
+        </div>
+        <div id="wsMessage" class="text-[10px] text-slate-400">
+          Chưa phát hiện cảm biến cục bộ — đang chạy mô phỏng vật lý thời gian thực (1000ms).
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- LIVE FLOATING LIQUID GLASS HUD WIDGET -->
+  <section id="hudWidget" class="fixed z-40 liquid-hud rounded-2xl p-5" aria-label="TEMPFLOW Live Hardware HUD">
+    <!-- Dynamic Grid/Flex Container injected by JS -->
+    <div id="hudMetricsGrid" class="grid grid-cols-2 gap-x-7 gap-y-5"></div>
+  </section>
+
+  <!-- C# BRIDGE GUIDE MODAL -->
+  <div id="bridgeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+    <div class="liquid-panel rounded-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+        <div class="text-sm font-bold text-white">Hướng dẫn kết nối cảm biến phần cứng thật (Windows)</div>
+        <button id="closeBridgeModal" class="w-7 h-7 rounded-lg hover:bg-white/10 text-slate-300 cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto custom-scroll space-y-3 text-xs text-slate-200">
+        <p class="text-slate-300 leading-relaxed">
+          Để trình duyệt đọc nhiệt độ phần cứng thật (CPU, GPU Hotspot, NVMe, RAM, RPM quạt, VRM), chạy một cầu nối nhỏ bằng <strong>LibreHardwareMonitorLib</strong> (C# .NET) phát WebSocket tại <code class="text-cyan-300">ws://127.0.0.1:8085/ws</code> trả về JSON mỗi giây:
+        </p>
+        <pre class="rounded-xl bg-slate-950/90 border border-white/10 p-3 text-[11px] font-mono text-cyan-200 overflow-x-auto leading-relaxed">// Định dạng JSON chuẩn mà TEMPFLOW HUD tự động nhận diện
+{
+  "cpu": { "temp": 58, "clock": 4.6, "power": 72 },
+  "gpu": { "temp": 64, "hotspot": 72 },
+  "ssd": { "temp": 41, "read": 3.2 },
+  "ram": { "temp": 47, "size": "32GB", "speed": 5600 },
+  "fan": { "rpm": 1320 },
+  "vrm": { "temp": 53 }
+}</pre>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="copyJsonBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/40 cursor-pointer">
+            Sao chép mẫu JSON
+          </button>
+          <button id="closeBridgeModal2" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white cursor-pointer">
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIMULATED WINDOWS 11 TASKBAR -->
+  <footer class="win11-taskbar fixed bottom-0 left-0 right-0 h-12 z-30 flex items-center justify-between px-4">
+    <!-- Left empty spacer / Weather pill -->
+    <div class="hidden sm:flex items-center gap-2 text-[11px] text-slate-300/85">
+      <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+      <span id="taskbarStatusLabel">TEMPFLOW Active</span>
+    </div>
+
+    <!-- Center App Icons -->
+    <div class="flex items-center gap-2.5 mx-auto">
+      <!-- Windows Start Icon -->
+      <button title="Start" class="w-9 h-9 rounded-lg hover:bg-white/10 flex items-center justify-center transition cursor-pointer">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="#38bdf8">
+          <rect x="2" y="2" width="9" height="9" rx="1.2" />
+          <rect x="13" y="2" width="9" height="9" rx="1.2" fill="#0ea5e9" />
+          <rect x="2" y="13" width="9" height="9" rx="1.2" fill="#0284c7" />
+          <rect x="13" y="13" width="9" height="9" rx="1.2" fill="#0369a1" />
+        </svg>
+      </button>
+      <!-- Search -->
+      <button title="Search" class="w-9 h-9 rounded-lg hover:bg-white/10 flex items-center justify-center text-slate-200 transition cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </button>
+      <!-- TempFlow Control Panel Toggle Icon -->
+      <button id="taskbarTempflowBtn" title="Mở/Ẩn TEMPFLOW Control Panel" class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 border-b-2 border-cyan-400 flex items-center justify-center transition cursor-pointer">
+        <div class="w-5 h-5 rounded bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="4" fill="currentColor" />
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+          </svg>
+        </div>
+      </button>
+    </div>
+
+    <!-- Right System Tray -->
+    <div class="flex items-center gap-3 text-[11px] text-slate-200">
+      <div class="hidden sm:flex items-center gap-1.5 opacity-80">
+        <span>VI</span>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+      </div>
+      <div class="text-right leading-tight">
+        <div id="trayTime" class="font-medium">18:04</div>
+        <div id="trayDate" class="text-[10px] text-slate-400">30/12/2026</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-medium bg-slate-900/90 text-cyan-200 border border-cyan-400/40 backdrop-blur-md shadow-xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. STATE & CONFIGURATION
+     *************************************************************************/
+    const state = {
+      position: 'tr', // 'top_bar', 'bottom_bar', 'tl', 'tr', 'bl', 'br'
+      transparency: 45, // %
+      blur: 75,         // %
+      refraction: 60,   // %
+      colors: {
+        normal: '#00E5FF',
+        warm: '#FF9100',
+        hot: '#FF3D00'
+      },
+      iconPack: 'liquid', // 'liquid' | 'neon' | 'metallic'
+      clickThrough: false,
+      alwaysOnTop: true,
+      autoStart: true,
+      paused: false,
+      stressTest: false,
+      wsConnected: false,
+      ws: null,
+      metrics: {
+        cpu: { temp: 58, clock: 4.6, power: 72, min: 45, max: 62, sum: 58, count: 1 },
+        gpu: { temp: 64, hotspot: 72, min: 52, max: 68, sum: 64, count: 1 },
+        ssd: { temp: 41, read: 3.2, min: 36, max: 44, sum: 41, count: 1 },
+        ram: { temp: 47, size: '32GB', speed: 5600, min: 40, max: 49, sum: 47, count: 1 },
+        fan: { rpm: 1320, min: 980, max: 1450, sum: 1320, count: 1 },
+        vrm: { temp: 53, min: 44, max: 56, sum: 53, count: 1 }
+      }
+    };
+
+    /*************************************************************************
+     * 2. CUSTOM 3D-LAYERED SVG ICONS
+     *************************************************************************/
+    function getIconSVG(type, pack, accentColor, isHot, rpm = 1320) {
+      const palette = {
+        liquid:   { main: '#00E5FF', sub: '#0ea5e9', gpu: '#FF9100', ram: '#D946EF', vrm: '#38bdf8', plate: '#1e293b' },
+        neon:     { main: '#38bdf8', sub: '#22d3ee', gpu: '#fb923c', ram: '#e879f9', vrm: '#a5f3fc', plate: '#0f172a' },
+        metallic: { main: '#cbd5e1', sub: '#94a3b8', gpu: '#f59e0b', ram: '#a78bfa', vrm: '#94a3b8', plate: '#334155' }
+      }[pack] || { main: '#00E5FF', sub: '#0ea5e9', gpu: '#FF9100', ram: '#D946EF', vrm: '#38bdf8', plate: '#1e293b' };
+
+      const hotCls = isHot ? 'icon-hot' : '';
+      const spinDuration = Math.max(0.28, 2800 / Math.max(400, rpm)).toFixed(2) + 's';
+
+      if (type === 'cpu') {
+        return `
+          <svg class="w-full h-full ${hotCls}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="cpuTop" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="${accentColor}"/>
+                <stop offset="100%" stop-color="${palette.sub}"/>
+              </linearGradient>
+            </defs>
+            <!-- Isometric pins shadow -->
+            <path d="M10 35 L32 48 L54 35 L32 22 Z" fill="rgba(0,0,0,0.45)" transform="translate(0, 6)"/>
+            <!-- Substrate -->
+            <path d="M10 33 L32 46 L54 33 L32 20 Z" fill="${palette.plate}" stroke="${accentColor}" stroke-opacity="0.7" stroke-width="1.2"/>
+            <path d="M10 33 L10 37 L32 50 L32 46 Z" fill="#0f172a"/>
+            <path d="M54 33 L54 37 L32 50 L32 46 Z" fill="#1e293b"/>
+            <!-- Pins -->
+            <g stroke="${accentColor}" stroke-width="1.4" stroke-linecap="round">
+              <path d="M16 41 L14 44"/><path d="M22 45 L20 48"/><path d="M28 48 L26 51"/>
+              <path d="M48 41 L50 44"/><path d="M42 45 L44 48"/><path d="M36 48 L38 51"/>
+            </g>
+            <!-- Die cap -->
+            <path d="M20 31 L32 38 L44 31 L32 24 Z" fill="url(#cpuTop)" opacity="0.95"/>
+            <path d="M20 31 L32 38 L32 35 L20 28 Z" fill="rgba(255,255,255,0.28)"/>
+            <path d="M24 30.5 L32 35.2 L40 30.5 L32 25.8 Z" fill="#082f49" fill-opacity="0.65"/>
+          </svg>`;
+      }
+
+      if (type === 'gpu') {
+        return `
+          <svg class="w-full h-full ${hotCls}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="gpuBody" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#334155"/>
+                <stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+            </defs>
+            <!-- Isometric GPU Shroud -->
+            <path d="M8 32 L44 12 L58 20 L22 40 Z" fill="url(#gpuBody)" stroke="${palette.gpu}" stroke-width="1.4"/>
+            <path d="M8 32 L8 42 L22 50 L22 40 Z" fill="#1e293b" stroke="rgba(255,255,255,0.18)"/>
+            <path d="M22 40 L22 50 L58 30 L58 20 Z" fill="#0f172a" stroke="${palette.gpu}" stroke-opacity="0.6"/>
+            <!-- Dual Fans on Shroud -->
+            <ellipse cx="26" cy="27" rx="7.5" ry="4.5" transform="rotate(-29 26 27)" fill="#020617" stroke="${palette.gpu}" stroke-width="1.4"/>
+            <ellipse cx="42" cy="18" rx="7.5" ry="4.5" transform="rotate(-29 42 18)" fill="#020617" stroke="${palette.gpu}" stroke-width="1.4"/>
+            <!-- Glowing Edge Strip -->
+            <path d="M24 44 L54 27" stroke="${accentColor}" stroke-width="2" stroke-linecap="round"/>
+          </svg>`;
+      }
+
+      if (type === 'ssd') {
+        return `
+          <svg class="w-full h-full ${hotCls}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 38 L42 16 L54 24 L22 46 Z" fill="#1e293b" stroke="${palette.main}" stroke-width="1.3"/>
+            <path d="M10 38 L10 42 L22 50 L22 46 Z" fill="#0f172a"/>
+            <path d="M22 46 L22 50 L54 28 L54 24 Z" fill="#0b1120"/>
+            <!-- NAND Chips -->
+            <path d="M22 33 L30 27 L36 31 L28 37 Z" fill="#0284c7" fill-opacity="0.8"/>
+            <path d="M33 25 L41 19 L47 23 L39 29 Z" fill="#0ea5e9" fill-opacity="0.8"/>
+            <!-- Gold M.2 connector -->
+            <path d="M13 40 L19 44" stroke="#facc15" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>`;
+      }
+
+      if (type === 'ram') {
+        return `
+          <svg class="w-full h-full ${hotCls}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="ramRgb" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#C026D3"/>
+                <stop offset="50%" stop-color="#D946EF"/>
+                <stop offset="100%" stop-color="#00E5FF"/>
+              </linearGradient>
+            </defs>
+            <!-- Stick 1 (back) -->
+            <path d="M14 34 L44 15 L48 18 L18 37 Z" fill="#1e293b" stroke="#D946EF" stroke-width="1.2"/>
+            <path d="M14 34 L14 41 L18 44 L18 37 Z" fill="#0f172a"/>
+            <path d="M18 37 L18 44 L48 25 L48 18 Z" fill="#0f172a"/>
+            <!-- RGB Diffuser Top -->
+            <path d="M14 34 L44 15" stroke="url(#ramRgb)" stroke-width="3" stroke-linecap="round"/>
+            <!-- Stick 2 (front) -->
+            <path d="M18 40 L48 21 L52 24 L22 43 Z" fill="#334155" stroke="#C026D3" stroke-width="1.2"/>
+            <path d="M22 43 L22 50 L52 31 L52 24 Z" fill="#1e1b4b" fill-opacity="0.85"/>
+            <path d="M18 40 L48 21" stroke="url(#ramRgb)" stroke-width="3" stroke-linecap="round"/>
+          </svg>`;
+      }
+
+      if (type === 'fan') {
+        return `
+          <svg class="w-full h-full ${hotCls}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="10" width="44" height="44" rx="10" fill="#1e293b" stroke="${palette.main}" stroke-opacity="0.7" stroke-width="1.8"/>
+            <circle cx="32" cy="32" r="17" fill="#020617" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+            <g class="fan-spin" style="animation-duration: ${spinDuration}">
+              <path d="M32 32 C32 22, 42 18, 43 24 C44 28, 38 32, 32 32 Z" fill="${palette.main}" fill-opacity="0.9"/>
+              <path d="M32 32 C42 32, 46 42, 40 43 C36 44, 32 38, 32 32 Z" fill="${palette.sub}" fill-opacity="0.9"/>
+              <path d="M32 32 C32 42, 22 46, 21 40 C20 36, 26 32, 32 32 Z" fill="${palette.main}" fill-opacity="0.9"/>
+              <path d="M32 32 C22 32, 18 22, 24 21 C28 20, 32 26, 32 32 Z" fill="${palette.sub}" fill-opacity="0.9"/>
+            </g>
+            <circle cx="32" cy="32" r="4.5" fill="#e2f5ff" stroke="#0f172a" stroke-width="1.5"/>
+          </svg>`;
+      }
+
+      // VRM Heatsink
+      return `
+        <svg class="w-full h-full ${hotCls}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 36 L32 48 L52 36 L32 24 Z" fill="#1e293b" stroke="${accentColor}" stroke-opacity="0.8" stroke-width="1.2"/>
+          <!-- Fin array -->
+          <path d="M16 32 L16 20 L20 22 L20 34 Z" fill="#64748b"/>
+          <path d="M22 28 L22 16 L26 18 L26 30 Z" fill="#94a3b8"/>
+          <path d="M28 24 L28 12 L32 14 L32 26 Z" fill="#cbd5e1"/>
+          <path d="M34 28 L34 16 L38 18 L38 30 Z" fill="#94a3b8"/>
+          <path d="M40 32 L40 20 L44 22 L44 34 Z" fill="#64748b"/>
+          <!-- Accent glow line -->
+          <path d="M12 38 L32 50 L52 38" stroke="${accentColor}" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+    }
+
+    /*************************************************************************
+     * 3. HELPER FUNCTIONS: COLORS, TOAST, CLOCK, PLACEMENT
+     *************************************************************************/
+    function getThresholdInfo(temp) {
+      if (temp >= 80) return { color: state.colors.hot, isHot: true };
+      if (temp >= 65) return { color: state.colors.warm, isHot: false };
+      return { color: state.colors.normal, isHot: false };
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2400);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('trayTime').textContent = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('trayDate').textContent = now.toLocaleDateString('vi-VN');
+    }
+
+    function applyGlassCSS() {
+      const root = document.documentElement;
+      const opacity = (state.transparency / 100).toFixed(2);
+      const blurPx = Math.round((state.blur / 100) * 32) + 'px';
+      const refract = (state.refraction / 100).toFixed(2);
+      root.style.setProperty('--hud-opacity', opacity);
+      root.style.setProperty('--hud-blur', blurPx);
+      root.style.setProperty('--hud-refraction', refract);
+      root.style.setProperty('--normal-color', state.colors.normal);
+      root.style.setProperty('--warm-color', state.colors.warm);
+      root.style.setProperty('--hot-color', state.colors.hot);
+    }
+
+    function applyHudPosition() {
+      const hud = document.getElementById('hudWidget');
+      const grid = document.getElementById('hudMetricsGrid');
+
+      // Reset position styles
+      hud.style.top = '';
+      hud.style.bottom = '';
+      hud.style.left = '';
+      hud.style.right = '';
+      hud.style.transform = '';
+      hud.style.width = '';
+      hud.style.borderRadius = '20px';
+
+      // Active button highlight
+      document.querySelectorAll('.place-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.pos === state.position);
+      });
+
+      const isBar = state.position === 'top_bar' || state.position === 'bottom_bar';
+
+      if (isBar) {
+        grid.className = 'flex flex-wrap items-center justify-around gap-4 sm:gap-6';
+        hud.style.left = '24px';
+        hud.style.right = '24px';
+        hud.style.width = 'auto';
+        hud.style.borderRadius = '16px';
+        hud.classList.remove('p-5');
+        hud.classList.add('py-2.5', 'px-5');
+
+        if (state.position === 'top_bar') {
+          hud.style.top = '16px';
+        } else {
+          hud.style.bottom = '58px';
+        }
+      } else {
+        grid.className = 'grid grid-cols-2 gap-x-7 gap-y-5';
+        hud.style.width = 'min(90vw, 430px)';
+        hud.classList.remove('py-2.5', 'px-5');
+        hud.classList.add('p-5');
+
+        if (state.position === 'tl') {
+          hud.style.top = '104px';
+          hud.style.left = '24px';
+        } else if (state.position === 'tr') {
+          hud.style.top = '104px';
+          hud.style.right = '28px';
+        } else if (state.position === 'bl') {
+          hud.style.bottom = '64px';
+          hud.style.left = '24px';
+        } else {
+          hud.style.bottom = '64px';
+          hud.style.right = '28px';
+        }
+      }
+
+      hud.classList.toggle('click-through-active', state.clickThrough);
+      hud.style.zIndex = state.alwaysOnTop ? '40' : '15';
+      renderHUD();
+    }
+
+    function renderIconPackPreviews() {
+      document.getElementById('prevCpu').innerHTML = getIconSVG('cpu', state.iconPack, state.colors.normal, false);
+      document.getElementById('prevGpu').innerHTML = getIconSVG('gpu', state.iconPack, state.colors.warm, false);
+      document.getElementById('prevFan').innerHTML = getIconSVG('fan', state.iconPack, state.colors.normal, false, state.metrics.fan.rpm);
+    }
+
+    function renderHUD() {
+      const m = state.metrics;
+      const isBar = state.position === 'top_bar' || state.position === 'bottom_bar';
+      const iconSize = isBar ? 'w-9 h-9' : 'w-12 h-12';
+
+      const items = [
+        {
+          id: 'cpu', label: 'CPU',
+          value: `${Math.round(m.cpu.temp)}°C`,
+          sub: `${m.cpu.clock.toFixed(1)} GHz | ${Math.round(m.cpu.power)}W`,
+          info: getThresholdInfo(m.cpu.temp),
+          stats: `Min ${Math.round(m.cpu.min)}° · Max ${Math.round(m.cpu.max)}° · Avg ${(m.cpu.sum / m.cpu.count).toFixed(1)}°`
+        },
+        {
+          id: 'gpu', label: 'GPU',
+          value: `${Math.round(m.gpu.temp)}°C`,
+          sub: `Hotspot ${Math.round(m.gpu.hotspot)}°C`,
+          info: getThresholdInfo(m.gpu.temp),
+          stats: `Min ${Math.round(m.gpu.min)}° · Max ${Math.round(m.gpu.max)}° · Avg ${(m.gpu.sum / m.gpu.count).toFixed(1)}°`
+        },
+        {
+          id: 'ssd', label: 'SSD',
+          value: `${Math.round(m.ssd.temp)}°C`,
+          sub: `Read ${m.ssd.read.toFixed(1)} GB/s`,
+          info: getThresholdInfo(m.ssd.temp),
+          stats: `Min ${Math.round(m.ssd.min)}° · Max ${Math.round(m.ssd.max)}° · Avg ${(m.ssd.sum / m.ssd.count).toFixed(1)}°`
+        },
+        {
+          id: 'ram', label: 'RAM',
+          value: `${Math.round(m.ram.temp)}°C`,
+          sub: `${m.ram.size} ${m.ram.speed}MHz`,
+          info: { color: m.ram.temp >= 65 ? state.colors.warm : '#D946EF', isHot: m.ram.temp >= 75 },
+          stats: `Min ${Math.round(m.ram.min)}° · Max ${Math.round(m.ram.max)}° · Avg ${(m.ram.sum / m.ram.count).toFixed(1)}°`
+        },
+        {
+          id: 'fan', label: 'FAN',
+          value: `${Math.round(m.fan.rpm).toLocaleString()} RPM`,
+          sub: state.stressTest ? 'High Curve' : 'Balanced',
+          info: { color: state.colors.normal, isHot: false },
+          stats: `Min ${Math.round(m.fan.min)} · Max ${Math.round(m.fan.max)} · Avg ${Math.round(m.fan.sum / m.fan.count)} RPM`
+        },
+        {
+          id: 'vrm', label: 'VRM',
+          value: `${Math.round(m.vrm.temp)}°C`,
+          sub: 'MOSFET Stage',
+          info: getThresholdInfo(m.vrm.temp),
+          stats: `Min ${Math.round(m.vrm.min)}° · Max ${Math.round(m.vrm.max)}° · Avg ${(m.vrm.sum / m.vrm.count).toFixed(1)}°`
+        }
+      ];
+
+      const grid = document.getElementById('hudMetricsGrid');
+      grid.innerHTML = items.map(item => `
+        <div class="metric-card relative flex items-center gap-3">
+          <div class="${iconSize} shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]">
+            ${getIconSVG(item.id, state.iconPack, item.info.color, item.info.isHot, m.fan.rpm)}
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-baseline gap-1.5 whitespace-nowrap">
+              <span class="text-xs sm:text-sm font-bold text-white/95">${item.label}:</span>
+              <span class="${isBar ? 'text-base' : 'text-lg sm:text-xl'} font-extrabold tracking-tight" style="color: ${item.info.color}; text-shadow: 0 0 14px ${item.info.color}55;">
+                ${item.value}
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-300/90 font-medium whitespace-nowrap">${item.sub}</div>
+          </div>
+          <!-- Hover Tooltip -->
+          <div class="metric-tooltip absolute left-0 -top-8 z-50 px-2.5 py-1 rounded-lg bg-slate-950/90 border border-white/15 text-[10px] font-mono text-cyan-200 whitespace-nowrap shadow-xl">
+            ${item.stats}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /*************************************************************************
+     * 4. TELEMETRY SIMULATION & WEBSOCKET HARDWARE BRIDGE
+     *************************************************************************/
+    function updateStats(obj, val) {
+      obj.min = Math.min(obj.min, val);
+      obj.max = Math.max(obj.max, val);
+      obj.sum += val;
+      obj.count += 1;
+    }
+
+    function simulateTick() {
+      if (state.paused || state.wsConnected) return;
+      const m = state.metrics;
+      const targetCpu = state.stressTest ? 86 : 57;
+      const targetGpu = state.stressTest ? 84 : 63;
+      const targetSsd = state.stressTest ? 58 : 41;
+      const targetRam = state.stressTest ? 61 : 47;
+      const targetFan = state.stressTest ? 2450 : 1320;
+      const targetVrm = state.stressTest ? 79 : 53;
+
+      const step = (cur, target, noise) => cur + (target - cur) * 0.16 + (Math.random() - 0.5) * noise;
+
+      m.cpu.temp = Math.max(35, Math.min(98, step(m.cpu.temp, targetCpu, 2.4)));
+      m.cpu.clock = state.stressTest ? 5.1 + (Math.random() - 0.5) * 0.15 : 4.6 + (Math.random() - 0.5) * 0.25;
+      m.cpu.power = state.stressTest ? 165 + (Math.random() - 0.5) * 10 : 72 + (Math.random() - 0.5) * 8;
+      updateStats(m.cpu, m.cpu.temp);
+
+      m.gpu.temp = Math.max(38, Math.min(95, step(m.gpu.temp, targetGpu, 2.0)));
+      m.gpu.hotspot = m.gpu.temp + 8 + Math.random() * 2.5;
+      updateStats(m.gpu, m.gpu.temp);
+
+      m.ssd.temp = Math.max(30, Math.min(78, step(m.ssd.temp, targetSsd, 1.2)));
+      m.ssd.read = state.stressTest ? 5.8 + (Math.random() - 0.5) * 0.6 : 3.2 + (Math.random() - 0.5) * 0.5;
+      updateStats(m.ssd, m.ssd.temp);
+
+      m.ram.temp = Math.max(32, Math.min(75, step(m.ram.temp, targetRam, 1.0)));
+      updateStats(m.ram, m.ram.temp);
+
+      m.fan.rpm = Math.max(600, Math.min(3200, step(m.fan.rpm, targetFan, 70)));
+      updateStats(m.fan, m.fan.rpm);
+
+      m.vrm.temp = Math.max(38, Math.min(96, step(m.vrm.temp, targetVrm, 1.8)));
+      updateStats(m.vrm, m.vrm.temp);
+
+      renderHUD();
+    }
+
+    function connectWebSocket() {
+      const url = document.getElementById('wsUrlInput').value.trim();
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const wsMsg = document.getElementById('wsMessage');
+
+      if (state.ws) {
+        state.ws.close();
+        state.ws = null;
+      }
+
+      try {
+        const ws = new WebSocket(url);
+        state.ws = ws;
+        wsMsg.textContent = `Đang thử kết nối tới ${url}...`;
+
+        ws.onopen = () => {
+          state.wsConnected = true;
+          statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+          statusText.textContent = 'Đã kết nối cảm biến thật';
+          wsMsg.textContent = `Đã kết nối trực tiếp tới ${url}`;
+          showToast('Đã kết nối cảm biến phần cứng thật!');
+        };
+
+        ws.onmessage = (evt) => {
+          try {
+            const data = JSON.parse(evt.data);
+            const m = state.metrics;
+            if (data.cpu) {
+              m.cpu.temp = Number(data.cpu.temp ?? m.cpu.temp);
+              m.cpu.clock = Number(data.cpu.clock ?? m.cpu.clock);
+              m.cpu.power = Number(data.cpu.power ?? m.cpu.power);
+              updateStats(m.cpu, m.cpu.temp);
+            }
+            if (data.gpu) {
+              m.gpu.temp = Number(data.gpu.temp ?? m.gpu.temp);
+              m.gpu.hotspot = Number(data.gpu.hotspot ?? m.gpu.hotspot);
+              updateStats(m.gpu, m.gpu.temp);
+            }
+            if (data.ssd) {
+              m.ssd.temp = Number(data.ssd.temp ?? m.ssd.temp);
+              m.ssd.read = Number(data.ssd.read ?? m.ssd.read);
+              updateStats(m.ssd, m.ssd.temp);
+            }
+            if (data.ram) {
+              m.ram.temp = Number(data.ram.temp ?? m.ram.temp);
+              updateStats(m.ram, m.ram.temp);
+            }
+            if (data.fan) {
+              m.fan.rpm = Number(data.fan.rpm ?? m.fan.rpm);
+              updateStats(m.fan, m.fan.rpm);
+            }
+            if (data.vrm) {
+              m.vrm.temp = Number(data.vrm.temp ?? m.vrm.temp);
+              updateStats(m.vrm, m.vrm.temp);
+            }
+            if (!state.paused) renderHUD();
+          } catch (e) {
+            console.warn('Invalid WebSocket payload', e);
+          }
+        };
+
+        ws.onerror = () => {
+          state.wsConnected = false;
+          statusDot.className = 'w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00E5FF]';
+          statusText.textContent = 'Đang mô phỏng';
+          wsMsg.textContent = 'Không kết nối được WebSocket cục bộ — tự động duy trì chế độ mô phỏng.';
+        };
+
+        ws.onclose = () => {
+          if (state.wsConnected) showToast('Đã ngắt kết nối cảm biến — quay về mô phỏng');
+          state.wsConnected = false;
+          statusDot.className = 'w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00E5FF]';
+          statusText.textContent = 'Đang mô phỏng';
+        };
+      } catch (err) {
+        wsMsg.textContent = 'URL WebSocket không hợp lệ.';
+      }
+    }
+
+    /*************************************************************************
+     * 5. EVENT BINDINGS
+     *************************************************************************/
+    function bindEvents() {
+      // Placement buttons
+      document.querySelectorAll('.place-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.position = btn.dataset.pos;
+          applyHudPosition();
+        });
+      });
+
+      // Keyboard shortcuts: Ctrl + Alt + 1..4
+      window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.altKey) {
+          const map = { '1': 'tl', '2': 'tr', '3': 'bl', '4': 'br' };
+          if (map[e.key]) {
+            e.preventDefault();
+            state.position = map[e.key];
+            applyHudPosition();
+            showToast(`Đã chuyển HUD sang góc: ${map[e.key].toUpperCase()}`);
+          }
+        }
+      });
+
+      // Liquid Glass sliders
+      document.getElementById('transparencySlider').addEventListener('input', (e) => {
+        state.transparency = Number(e.target.value);
+        document.getElementById('transparencyVal').textContent = state.transparency + '%';
+        applyGlassCSS();
+      });
+
+      document.getElementById('blurSlider').addEventListener('input', (e) => {
+        state.blur = Number(e.target.value);
+        document.getElementById('blurVal').textContent = state.blur + '%';
+        applyGlassCSS();
+      });
+
+      document.getElementById('refractionSlider').addEventListener('input', (e) => {
+        state.refraction = Number(e.target.value);
+        document.getElementById('refractionVal').textContent = state.refraction + '%';
+        applyGlassCSS();
+      });
+
+      // Color pickers
+      ['Normal', 'Warm', 'Hot'].forEach(key => {
+        const input = document.getElementById('color' + key);
+        const hex = document.getElementById('hex' + key);
+        input.addEventListener('input', (e) => {
+          const val = e.target.value.toUpperCase();
+          state.colors[key.toLowerCase()] = val;
+          hex.textContent = val;
+          applyGlassCSS();
+          renderIconPackPreviews();
+          renderHUD();
+        });
+      });
+
+      // Icon pack selector
+      document.getElementById('iconPackSelect').addEventListener('change', (e) => {
+        state.iconPack = e.target.value;
+        renderIconPackPreviews();
+        renderHUD();
+      });
+
+      // Mode toggles
+      document.getElementById('toggleClickThrough').addEventListener('change', (e) => {
+        state.clickThrough = e.target.checked;
+        applyHudPosition();
+        showToast(state.clickThrough ? 'Đã bật xuyên chuột (Click-through)' : 'Đã tắt xuyên chuột');
+      });
+
+      document.getElementById('toggleAlwaysOnTop').addEventListener('change', (e) => {
+        state.alwaysOnTop = e.target.checked;
+        applyHudPosition();
+      });
+
+      // Header Actions
+      document.getElementById('stressBtn').addEventListener('click', (e) => {
+        state.stressTest = !state.stressTest;
+        e.target.textContent = state.stressTest ? '🧊 Dừng Test Tải' : '🔥 Test Tải Nặng';
+        e.target.classList.toggle('bg-red-500/35', state.stressTest);
+        showToast(state.stressTest ? 'Đang mô phỏng tải nặng — nhiệt độ đang tăng!' : 'Đã tắt test tải — nhiệt độ hạ dần');
+      });
+
+      document.getElementById('pauseBtn').addEventListener('click', (e) => {
+        state.paused = !state.paused;
+        e.target.textContent = state.paused ? '▶ Tiếp tục' : '⏸ Tạm dừng';
+      });
+
+      document.getElementById('hideHeaderBtn').addEventListener('click', () => {
+        document.getElementById('desktopHeader').classList.add('opacity-0', 'pointer-events-none');
+        document.getElementById('showHeaderBtn').classList.remove('hidden');
+      });
+
+      document.getElementById('showHeaderBtn').addEventListener('click', () => {
+        document.getElementById('desktopHeader').classList.remove('opacity-0', 'pointer-events-none');
+        document.getElementById('showHeaderBtn').classList.add('hidden');
+      });
+
+      // Control panel chrome
+      const panel = document.getElementById('controlPanel');
+      const panelBody = document.getElementById('panelBody');
+      document.getElementById('minimizePanelBtn').addEventListener('click', () => {
+        panelBody.classList.toggle('hidden');
+        panel.style.bottom = panelBody.classList.contains('hidden') ? 'auto' : '62px';
+      });
+      document.getElementById('togglePanelClose').addEventListener('click', () => {
+        panel.classList.add('hidden');
+      });
+      document.getElementById('taskbarTempflowBtn').addEventListener('click', () => {
+        panel.classList.toggle('hidden');
+        panelBody.classList.remove('hidden');
+        panel.style.bottom = '62px';
+      });
+
+      document.getElementById('resetSettingsBtn').addEventListener('click', () => {
+        state.position = 'tr';
+        state.transparency = 45;
+        state.blur = 75;
+        state.refraction = 60;
+        state.colors = { normal: '#00E5FF', warm: '#FF9100', hot: '#FF3D00' };
+        document.getElementById('transparencySlider').value = 45;
+        document.getElementById('transparencyVal').textContent = '45%';
+        document.getElementById('blurSlider').value = 75;
+        document.getElementById('blurVal').textContent = '75%';
+        document.getElementById('refractionSlider').value = 60;
+        document.getElementById('refractionVal').textContent = '60%';
+        document.getElementById('colorNormal').value = '#00E5FF';
+        document.getElementById('hexNormal').textContent = '#00E5FF';
+        document.getElementById('colorWarm').value = '#FF9100';
+        document.getElementById('hexWarm').textContent = '#FF9100';
+        document.getElementById('colorHot').value = '#FF3D00';
+        document.getElementById('hexHot').textContent = '#FF3D00';
+        applyGlassCSS();
+        applyHudPosition();
+        renderIconPackPreviews();
+        showToast('Đã đặt lại cài đặt mặc định');
+      });
+
+      // WebSocket connect
+      document.getElementById('connectWsBtn').addEventListener('click', connectWebSocket);
+
+      // Bridge Modal
+      const modal = document.getElementById('bridgeModal');
+      document.getElementById('openBridgeModalBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('closeBridgeModal').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('closeBridgeModal2').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('copyJsonBtn').addEventListener('click', () => {
+        const sample = `{
+  "cpu": { "temp": 58, "clock": 4.6, "power": 72 },
+  "gpu": { "temp": 64, "hotspot": 72 },
+  "ssd": { "temp": 41, "read": 3.2 },
+  "ram": { "temp": 47, "size": "32GB", "speed": 5600 },
+  "fan": { "rpm": 1320 },
+  "vrm": { "temp": 53 }
+}`;
+        const ta = document.createElement('textarea');
+        ta.value = sample;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Đã sao chép mẫu JSON!');
+      });
+    }
+
+    // Boot
+    window.onload = () => {
+      applyGlassCSS();
+      renderIconPackPreviews();
+      applyHudPosition();
+      updateClock();
+      bindEvents();
+      setInterval(updateClock, 1000 * 15);
+      setInterval(simulateTick, 1000);
+    };
+  </script>
+</body>
+</html>
