@@ -6,8 +6,23 @@
 <Grid Grid.Row="2"><TextBlock x:Name="StatusText" Text="Đang khởi tạo cảm biến…" Foreground="#B5D0DE" FontSize="9" VerticalAlignment="Center"/><TextBlock Text="Ctrl + Alt + H  •  Show / Hide" Foreground="#91B9CC" FontSize="9" HorizontalAlignment="Right"/></Grid>
 <Border x:Name="SettingsPanel" Grid.Row="1" Grid.RowSpan="2" Background="#F01C3A50" BorderBrush="#8BC9E8F5" BorderThickness="1" CornerRadius="14" Padding="14" Visibility="Collapsed"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
 <DockPanel><TextBlock Text="HUD SETTINGS" FontSize="15" FontWeight="Bold"/><Button Content="×" Click="SettingsClick" HorizontalAlignment="Right"/></DockPanel>
-<TextBlock Text="Kiểu hiển thị" Margin="0,12,0,4"/><ComboBox x:Name="DisplayModeBox" SelectedIndex="0" SelectionChanged="DisplayModeChanged"><ComboBoxItem Content="Đầy đủ – bảng cảm biến"/><ComboBoxItem Content="Compact – thanh gọn"/><ComboBoxItem Content="Mini – chỉ số chính"/></ComboBox>
-<TextBlock Text="Vị trí hiển thị" Margin="0,10,0,4"/><ComboBox x:Name="PlacementBox" SelectedIndex="0" SelectionChanged="PlacementChanged"><ComboBoxItem Content="Top Bar (Trên)"/><ComboBoxItem Content="Bottom Bar (Dưới)"/><ComboBoxItem Content="Top-Left"/><ComboBoxItem Content="Top-Right"/><ComboBoxItem Content="Bottom-Left"/><ComboBoxItem Content="Bottom-Right"/></ComboBox>
+<TextBlock Text="Kiểu hiển thị" Margin="0,14,0,7" FontWeight="SemiBold"/>
+<UniformGrid Columns="3" Margin="0,0,0,4">
+<RadioButton x:Name="ModeFullButton" Content="✦  ĐẦY ĐỦ" Tag="0" GroupName="DisplayMode" IsChecked="True" Style="{StaticResource GlassChoiceButton}" Checked="DisplayModeButton_Checked"/>
+<RadioButton x:Name="ModeCompactButton" Content="▰  COMPACT" Tag="1" GroupName="DisplayMode" Style="{StaticResource GlassChoiceButton}" Checked="DisplayModeButton_Checked"/>
+<RadioButton x:Name="ModeMiniButton" Content="◈  MINI" Tag="2" GroupName="DisplayMode" Style="{StaticResource GlassChoiceButton}" Checked="DisplayModeButton_Checked"/>
+</UniformGrid>
+<ComboBox x:Name="DisplayModeBox" SelectedIndex="0" SelectionChanged="DisplayModeChanged" Visibility="Collapsed"/>
+<TextBlock Text="Vị trí hiển thị" Margin="0,14,0,7" FontWeight="SemiBold"/>
+<UniformGrid Columns="3" Margin="0,0,0,4">
+<RadioButton x:Name="PlaceTopButton" Content="↑  TOP BAR" Tag="0" GroupName="HudPlacement" IsChecked="True" Style="{StaticResource GlassChoiceButton}" Checked="PlacementButton_Checked"/>
+<RadioButton x:Name="PlaceBottomButton" Content="↓  BOTTOM" Tag="1" GroupName="HudPlacement" Style="{StaticResource GlassChoiceButton}" Checked="PlacementButton_Checked"/>
+<RadioButton x:Name="PlaceTLButton" Content="↖  TOP LEFT" Tag="2" GroupName="HudPlacement" Style="{StaticResource GlassChoiceButton}" Checked="PlacementButton_Checked"/>
+<RadioButton x:Name="PlaceTRButton" Content="↗  TOP RIGHT" Tag="3" GroupName="HudPlacement" Style="{StaticResource GlassChoiceButton}" Checked="PlacementButton_Checked"/>
+<RadioButton x:Name="PlaceBLButton" Content="↙  BOTTOM LEFT" Tag="4" GroupName="HudPlacement" Style="{StaticResource GlassChoiceButton}" Checked="PlacementButton_Checked"/>
+<RadioButton x:Name="PlaceBRButton" Content="↘  BOTTOM RIGHT" Tag="5" GroupName="HudPlacement" Style="{StaticResource GlassChoiceButton}" Checked="PlacementButton_Checked"/>
+</UniformGrid>
+<ComboBox x:Name="PlacementBox" SelectedIndex="0" SelectionChanged="PlacementChanged" Visibility="Collapsed"/>
 <TextBlock Text="Độ trong suốt" Margin="0,10,0,2"/><Slider x:Name="OpacitySlider" Minimum="35" Maximum="100" Value="82" ValueChanged="OpacityChanged"/>
 <TextBlock Text="Ngưỡng cảnh báo CPU / GPU (°C)" Margin="0,8,0,2"/><Slider x:Name="AlertSlider" Minimum="60" Maximum="100" Value="85"/><TextBlock x:Name="AlertValue" Text="85°C" Foreground="#42E5FF"/>
 <CheckBox x:Name="GamingModeCheck" Content="Gaming Mode – tối ưu khi chơi game" Margin="0,10,0,0" Checked="GamingModeChanged" Unchecked="GamingModeChanged"/>
@@ -15,5 +30,5 @@
 <CheckBox x:Name="AutoHideCheck" Content="Tự ẩn khi ứng dụng chạy toàn màn hình" Margin="0,7,0,0" IsChecked="True"/>
 <CheckBox x:Name="TopmostCheck" Content="Luôn hiển thị trên cùng (tắt khi chơi game)" IsChecked="True" Margin="0,7,0,0" Checked="TopmostChanged" Unchecked="TopmostChanged"/>
 <CheckBox x:Name="StartupCheck" Content="Khởi động cùng Windows" Margin="0,7,0,0" Checked="StartupChanged" Unchecked="StartupChanged"/>
-<Button Content="HOÀN TẤT" Click="SettingsClick" Margin="0,14,0,0" Padding="10"/></StackPanel></ScrollViewer></Border>
+<Button Content="HOÀN TẤT" Click="SettingsClick" Margin="0,14,0,0" Padding="10" Style="{StaticResource GlassActionButton}"/></StackPanel></ScrollViewer></Border>
 </Grid></Border></Window>
