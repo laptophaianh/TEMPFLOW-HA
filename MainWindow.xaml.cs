@@ -80,14 +80,38 @@ public partial class MainWindow : Window
 
     private UIElement Card(SensorReading r)
     {
-        var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 5, 6, 5) };
-        panel.Children.Add(new TextBlock { Text = r.Name.ToUpperInvariant(), FontSize = 9, Foreground = new SolidColorBrush(Color.FromRgb(191, 220, 235)), FontWeight = FontWeights.SemiBold });
-        var value = new TextBlock { Text = r.Value, FontSize = DisplayModeBox.SelectedIndex == 0 ? 23 : 16, FontWeight = FontWeights.Bold, Foreground = (Brush)new BrushConverter().ConvertFromString(r.Accent)!, Margin = new Thickness(0, 1, 0, 0) };
-        if ((r.Name.StartsWith("CPU") || r.Name.StartsWith("GPU")) && TryTemp(r.Value, out var temp) && temp >= AlertSlider.Value)
-            value.Foreground = new SolidColorBrush(Color.FromRgb(255, 105, 72));
+        var icon = r.Name.StartsWith("CPU", StringComparison.OrdinalIgnoreCase) ? "◈" :
+                   r.Name.StartsWith("GPU", StringComparison.OrdinalIgnoreCase) ? "▧" :
+                   r.Name.StartsWith("RAM", StringComparison.OrdinalIgnoreCase) ? "▤" :
+                   r.Name.StartsWith("SSD", StringComparison.OrdinalIgnoreCase) ? "▱" :
+                   r.Name.StartsWith("FAN", StringComparison.OrdinalIgnoreCase) ? "✥" :
+                   r.Name.StartsWith("VRM", StringComparison.OrdinalIgnoreCase) ? "⌁" : "◉";
+        var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 7, 8, 7) };
+        var heading = new DockPanel();
+        heading.Children.Add(new TextBlock { Text = icon, FontSize = 13, Foreground = new SolidColorBrush(Color.FromRgb(0, 229, 255)), Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center });
+        heading.Children.Add(new TextBlock { Text = r.Name.ToUpperInvariant(), FontSize = 9, Foreground = new SolidColorBrush(Color.FromRgb(191, 220, 235)), FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
+        panel.Children.Add(heading);
+
+        var valueColor = (Brush)new BrushConverter().ConvertFromString(r.Accent)!;
+        if ((r.Name.StartsWith("CPU") || r.Name.StartsWith("GPU") || r.Name.StartsWith("SSD") || r.Name == "VRM") && TryTemp(r.Value, out var temp))
+        {
+            if (temp >= AlertSlider.Value) valueColor = new SolidColorBrush(Color.FromRgb(255, 75, 67));
+            else if (temp >= 65) valueColor = new SolidColorBrush(Color.FromRgb(255, 160, 65));
+        }
+        var value = new TextBlock { Text = r.Value, FontSize = DisplayModeBox.SelectedIndex == 0 ? 22 : 16, FontWeight = FontWeights.ExtraBold, Foreground = valueColor, Margin = new Thickness(0, 3, 0, 1) };
         panel.Children.Add(value);
-        panel.Children.Add(new TextBlock { Text = r.Detail, FontSize = 9, Foreground = new SolidColorBrush(Color.FromRgb(190, 213, 226)), TextTrimming = TextTrimming.CharacterEllipsis });
-        return new Border { CornerRadius = new CornerRadius(11), BorderBrush = new SolidColorBrush(Color.FromArgb(100, 150, 207, 231)), BorderThickness = new Thickness(1), Background = new SolidColorBrush(Color.FromArgb(45, 140, 205, 235)), Margin = new Thickness(3), Child = panel };
+        panel.Children.Add(new TextBlock { Text = r.Detail, FontSize = 9, Foreground = new SolidColorBrush(Color.FromRgb(164, 196, 212)), TextTrimming = TextTrimming.CharacterEllipsis });
+        var border = new Border
+        {
+            CornerRadius = new CornerRadius(13),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(115, 135, 210, 235)),
+            BorderThickness = new Thickness(1),
+            Background = new LinearGradientBrush(Color.FromArgb(92, 41, 77, 103), Color.FromArgb(62, 12, 25, 43), 90),
+            Margin = new Thickness(4),
+            Child = panel,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 11, ShadowDepth = 3, Direction = 270, Opacity = 0.22, Color = Color.FromRgb(0, 0, 0) }
+        };
+        return border;
     }
 
     private static bool TryTemp(string s, out double t) =>
@@ -162,7 +186,7 @@ public partial class MainWindow : Window
     private void OpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (GlassRoot != null)
-            GlassRoot.Background = new SolidColorBrush(Color.FromArgb((byte)(OpacitySlider.Value / 100 * 255), 27, 54, 72));
+            GlassRoot.Background = new SolidColorBrush(Color.FromArgb((byte)(OpacitySlider.Value / 100 * 255), 18, 30, 48));
     }
 
     private void RefractionChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
