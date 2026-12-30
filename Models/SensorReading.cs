@@ -1,0 +1,1 @@
+namespace TempflowHud.Models; public sealed record SensorReading(string Name,string Value,string Detail,string Accent,bool Available=true);
