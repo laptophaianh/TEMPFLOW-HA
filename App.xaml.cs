@@ -1,0 +1,1 @@
+using System.Windows; namespace TempflowHud; public partial class App : Application { }
