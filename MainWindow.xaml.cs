@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
@@ -114,6 +115,7 @@ public partial class MainWindow : Window
         hwndSource?.AddHook(WndProc);
         RegisterHotKey(handle, HotkeyId, ModControl | ModAlt, (uint)KeyInterop.VirtualKeyFromKey(Key.H));
         for (int i = 0; i < 4; i++) RegisterHotKey(handle, HotkeyId + i + 1, ModControl | ModAlt, (uint)(0x31 + i));
+        RegisterHotKey(handle, HotkeyId + 5, ModControl | ModAlt, (uint)KeyInterop.VirtualKeyFromKey(Key.S));
         ApplyAllSettings();
         RefreshSensors();
         ApplyClickThrough();
@@ -184,6 +186,15 @@ public partial class MainWindow : Window
             {
                 manuallyHidden = false;
                 if (IsVisible) Hide(); else { Show(); WindowState = WindowState.Normal; Activate(); }
+                handled = true;
+            }
+            else if (id == HotkeyId + 5)
+            {
+                manuallyHidden = false;
+                if (!IsVisible) Show();
+                settingsOpen = !settingsOpen;
+                SettingsPanel.Visibility = settingsOpen ? Visibility.Visible : Visibility.Collapsed;
+                ApplyClickThrough();
                 handled = true;
             }
             else if (id >= HotkeyId + 1 && id <= HotkeyId + 4)
@@ -304,6 +315,7 @@ public partial class MainWindow : Window
     {
         settingsOpen = !settingsOpen;
         SettingsPanel.Visibility = settingsOpen ? Visibility.Visible : Visibility.Collapsed;
+        ApplyClickThrough();
         if (settingsOpen)
         {
             StartupCheck.IsChecked = StartupEnabled();
@@ -428,7 +440,7 @@ public partial class MainWindow : Window
     {
         if (!IsLoaded || hwndSource == null) return;
         long style = GetWindowLongPtr(hwndSource.Handle, GwlExStyle).ToInt64() | WsExToolWindow;
-        if (ClickThroughCheck.IsChecked == true) style |= WsExTransparent | WsExNoActivate;
+        if (ClickThroughCheck.IsChecked == true && !settingsOpen) style |= WsExTransparent | WsExNoActivate;
         else style &= ~(WsExTransparent | WsExNoActivate);
         SetWindowLongPtr(hwndSource.Handle, GwlExStyle, new IntPtr(style));
     }
@@ -553,7 +565,7 @@ public partial class MainWindow : Window
         if (hwndSource != null)
         {
             UnregisterHotKey(hwndSource.Handle, HotkeyId);
-            for (int i = 1; i <= 4; i++) UnregisterHotKey(hwndSource.Handle, HotkeyId + i);
+            for (int i = 1; i <= 5; i++) UnregisterHotKey(hwndSource.Handle, HotkeyId + i);
             hwndSource.RemoveHook(WndProc);
         }
         await bridge.DisposeAsync();
