@@ -115,9 +115,30 @@ public partial class MainWindow : Window
         ApplyDisplayMode();
     }
 
+    private void DisplayModeButton_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || sender is not RadioButton button || !int.TryParse(button.Tag?.ToString(), out var index)) return;
+        DisplayModeBox.SelectedIndex = index;
+    }
+
+    private void PlacementButton_Checked(object sender, RoutedEventArgs e)
+    {
+        if (!IsLoaded || sender is not RadioButton button || !int.TryParse(button.Tag?.ToString(), out var index)) return;
+        PlacementBox.SelectedIndex = index;
+    }
+
     private void DisplayModeChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (IsLoaded) ApplyDisplayMode();
+        if (IsLoaded) { SyncChoiceButtons(); ApplyDisplayMode(); }
+    }
+
+    private void SyncChoiceButtons()
+    {
+        if (!IsLoaded) return;
+        RadioButton[] modes = { ModeFullButton, ModeCompactButton, ModeMiniButton };
+        RadioButton[] places = { PlaceTopButton, PlaceBottomButton, PlaceTLButton, PlaceTRButton, PlaceBLButton, PlaceBRButton };
+        if (DisplayModeBox.SelectedIndex >= 0 && DisplayModeBox.SelectedIndex < modes.Length) modes[DisplayModeBox.SelectedIndex].IsChecked = true;
+        if (PlacementBox.SelectedIndex >= 0 && PlacementBox.SelectedIndex < places.Length) places[PlacementBox.SelectedIndex].IsChecked = true;
     }
 
     private void ApplyDisplayMode()
@@ -190,7 +211,7 @@ public partial class MainWindow : Window
     }
 
     private bool StartupEnabled() { using var key = Registry.CurrentUser.OpenSubKey(RunKey); return key?.GetValue("TempflowHUD") != null; }
-    private void PlacementChanged(object sender, SelectionChangedEventArgs e) { if (IsLoaded) PlaceHud(); }
+    private void PlacementChanged(object sender, SelectionChangedEventArgs e) { if (IsLoaded) { SyncChoiceButtons(); PlaceHud(); } }
 
     private void PlaceHud()
     {
