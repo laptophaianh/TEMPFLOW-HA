@@ -7,25 +7,48 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: windows-latest
+    # Uses the user's own Windows machine; avoids GitHub-hosted runner minutes.
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+
+      - name: Verify Windows runner and .NET
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_OS -ne "Windows") { throw "This build requires a Windows runner." }
+          dotnet --info
+
       - name: Restore
-        run: dotnet restore TEMPFLOW.HUD.csproj
+        run: dotnet restore TEMPFLOW.HUD.csproj -r win-x64
+
       - name: Build
-        run: dotnet build TEMPFLOW.HUD.csproj --configuration Release --no-restore
-      - name: Publish portable build
-        run: dotnet publish TEMPFLOW.HUD.csproj --configuration Release --no-restore --output publish
+        run: dotnet build TEMPFLOW.HUD.csproj --configuration Release --no-restore -r win-x64
+
+      - name: Publish self-contained Windows x64
+        run: dotnet publish TEMPFLOW.HUD.csproj --configuration Release --no-restore -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
+
+      - name: Verify published executable
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "publish/TEMPFLOW.HUD.exe")) { throw "Published executable was not found." }
+          Get-ChildItem publish | Format-Table Name, Length
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TEMPFLOW-HA-Windows-Portable
+          name: TEMPFLOW-HA-Windows-x64
           path: publish/
           if-no-files-found: error
+          retention-days: 14
