@@ -12,8 +12,8 @@ permissions:
 
 jobs:
   build:
-    # Uses the user's own Windows machine; avoids GitHub-hosted runner minutes.
-    runs-on: [self-hosted, Windows, X64]
+    # Public repository: use GitHub-hosted Windows runner.
+    runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - name: Checkout
