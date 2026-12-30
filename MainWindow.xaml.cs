@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     private readonly HardwareMonitor monitor = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private bool settingsOpen;
-    private bool gamingMode;
+    private bool gamingMode;\n    private bool telemetryPaused;\n    private double refraction = 60;
     private HwndSource? hwndSource;
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const int HotkeyId = 0x5446, WmHotkey = 0x0312;
@@ -36,7 +36,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        timer.Tick += (_, _) => { RefreshSensors(); ApplyGamingVisibility(); };
+        timer.Tick += (_, _) => { if (!telemetryPaused) RefreshSensors(); ApplyGamingVisibility(); };
         Loaded += (_, _) =>
         {
             var handle = new WindowInteropHelper(this).Handle;
@@ -109,7 +109,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void CompactClick(object sender, RoutedEventArgs e)
+    private void PauseClick(object sender, RoutedEventArgs e)\n    {\n        telemetryPaused = !telemetryPaused;\n        StatusText.Text = telemetryPaused ? "PAUSED • Cảm biến đang tạm dừng" : $"LIVE • {DateTime.Now:HH:mm:ss}";\n    }\n\n    private void CompactClick(object sender, RoutedEventArgs e)
     {
         DisplayModeBox.SelectedIndex = (DisplayModeBox.SelectedIndex + 1) % 3;
         ApplyDisplayMode();
@@ -157,7 +157,7 @@ public partial class MainWindow : Window
             GlassRoot.Background = new SolidColorBrush(Color.FromArgb((byte)(OpacitySlider.Value / 100 * 255), 27, 54, 72));
     }
 
-    private void GamingModeChanged(object sender, RoutedEventArgs e)
+    private void RefractionChanged(object sender, RoutedPropertyChangedEventArgs<double> e)\n    {\n        if (GlassRoot == null || RefractionSlider == null) return;\n        refraction = RefractionSlider.Value;\n        GlassRoot.BorderBrush = new SolidColorBrush(Color.FromArgb((byte)(80 + refraction * 1.55), 120, 220, 245));\n        GlassRoot.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16 + refraction * 0.18, ShadowDepth = 3, Direction = 270, Opacity = 0.25 + refraction / 250.0, Color = Color.FromRgb(0, 210, 245) };\n    }\n\n    private void AlertSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)\n    {\n        if (AlertValue != null) AlertValue.Text = $"{AlertSlider.Value:0}°C";\n        if (IsLoaded) RefreshSensors();\n    }\n\n    private void GamingModeChanged(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
         gamingMode = GamingModeCheck.IsChecked == true;
