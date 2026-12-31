@@ -22,12 +22,29 @@ public sealed class HardwareMonitor : IDisposable
     [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX buffer);
 
-    public HardwareMonitor() => computer.Open();
+    private bool isOpen;
+    public string? InitializationWarning { get; private set; }
+
+    // A missing/unsupported sensor driver must never prevent the HUD window from opening.
+    public HardwareMonitor()
+    {
+        try { computer.Open(); isOpen = true; }
+        catch (Exception ex)
+        {
+            InitializationWarning = ex.GetType().Name + ": " + ex.Message;
+            try { computer.Close(); } catch { }
+        }
+    }
 
     public IReadOnlyList<SensorReading> Read()
     {
+        if (!isOpen) return UnavailableRows();
         var all = new List<(IHardware hw, ISensor sensor)>();
-        foreach (var hardware in computer.Hardware) { hardware.Update(); Collect(hardware, all); }
+        foreach (var hardware in computer.Hardware)
+        {
+            try { hardware.Update(); Collect(hardware, all); }
+            catch (Exception ex) { InitializationWarning ??= ex.GetType().Name + ": " + ex.Message; }
+        }
 
         var cpuTemp = Find(all, HardwareType.Cpu, SensorType.Temperature, "CPU Package", "Core (Tctl/Tdie)", "Core Max");
         var cpuLoad = Find(all, HardwareType.Cpu, SensorType.Load, "CPU Total", "Total");
@@ -109,5 +126,24 @@ public sealed class HardwareMonitor : IDisposable
         return $"{value:0.#}{unit}";
     }
 
-    public void Dispose() => computer.Close();
+    private static IReadOnlyList<SensorReading> UnavailableRows() => new SensorReading[]
+    {
+        new("CPU Temp", "N/A", "Sensor unavailable", "#36DDFB", false),
+        new("CPU Load", "N/A", "Sensor unavailable", "#61E7C2", false),
+        new("CPU Clock", "N/A", "Sensor unavailable", "#8EDBFF", false),
+        new("CPU Power", "N/A", "Sensor unavailable", "#FFC16B", false),
+        new("GPU Temp", "N/A", "Sensor unavailable", "#FFB15D", false),
+        new("GPU Load", "N/A", "Sensor unavailable", "#FF8F75", false),
+        new("GPU Clock", "N/A", "Sensor unavailable", "#FFD17C", false),
+        new("GPU Power", "N/A", "Sensor unavailable", "#FFA66E", false),
+        new("VRAM", "N/A", "Sensor unavailable", "#C99BFF", false),
+        new("RAM", "N/A", "System memory unavailable", "#C99BFF", false),
+        new("SSD Temp", "N/A", "Sensor unavailable", "#6ADCFB", false),
+        new("SSD Read", "N/A", "Sensor unavailable", "#7CE4D0", false),
+        new("SSD Write", "N/A", "Sensor unavailable", "#7CE4D0", false),
+        new("FAN", "N/A", "Sensor unavailable", "#67E4D0", false),
+        new("VRM", "N/A", "Sensor unavailable", "#FFB66B", false)
+    };
+
+    public void Dispose() { try { if (isOpen) computer.Close(); } catch { } isOpen = false; }
 }
