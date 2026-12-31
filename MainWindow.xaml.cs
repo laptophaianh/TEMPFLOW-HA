@@ -627,7 +627,6 @@ public partial class MainWindow : Window
         };
         return JsonSerializer.Serialize(payload);
     }
-    private void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void HideClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void CloseClick(object sender, RoutedEventArgs e) => Close();
     protected override async void OnClosed(EventArgs e)
