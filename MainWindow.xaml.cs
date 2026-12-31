@@ -373,33 +373,47 @@ public partial class MainWindow : Window
     }
     private void OpacityChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (OpacityValue == null || GlassRoot == null) return;
+        // WPF raises ValueChanged while InitializeComponent is still constructing
+        // the XAML tree. Do not access controls that may not exist yet.
+        if (!IsLoaded || OpacityValue == null || OpacitySlider == null || GlassRoot == null) return;
         OpacityValue.Text = $"{OpacitySlider.Value:0}%";
-        ApplyGlassAppearance(); QueueSaveSettings();
+        ApplyGlassAppearance();
+        QueueSaveSettings();
     }
     private void BlurChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (BlurValue == null || GlassRoot == null) return;
+        if (!IsLoaded || BlurValue == null || BlurSlider == null || GlassRoot == null) return;
         BlurValue.Text = $"{BlurSlider.Value:0}%";
-        ApplyGlassAppearance(); QueueSaveSettings();
+        ApplyGlassAppearance();
+        QueueSaveSettings();
     }
     private void RefractionChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (RefractionValue == null || GlassRoot == null) return;
+        if (!IsLoaded || RefractionValue == null || RefractionSlider == null || GlassRoot == null) return;
         RefractionValue.Text = $"{RefractionSlider.Value:0}%";
-        ApplyGlassAppearance(); QueueSaveSettings();
+        ApplyGlassAppearance();
+        QueueSaveSettings();
     }
     private void ApplyGlassAppearance()
     {
-        if (GlassRoot == null || OpacitySlider == null) return;
-        byte alpha = (byte)(OpacitySlider.Value / 100 * 255);
+        // All named controls are created by XAML before appearance is applied.
+        // Guard every dependency because slider events can fire during XAML loading.
+        if (!IsLoaded || GlassRoot == null || OpacitySlider == null ||
+            BlurSlider == null || RefractionSlider == null) return;
+
+        double opacity = Math.Clamp(OpacitySlider.Value, 0, 100);
+        double blur = Math.Clamp(BlurSlider.Value, 0, 100);
+        double reflection = Math.Clamp(RefractionSlider.Value, 0, 100) / 100.0;
+        byte alpha = (byte)Math.Round(opacity / 100.0 * 255);
         GlassRoot.Background = new SolidColorBrush(Color.FromArgb(alpha, 18, 30, 48));
-        double reflection = RefractionSlider.Value / 100.0;
-        GlassRoot.BorderBrush = new SolidColorBrush(Color.FromArgb((byte)(65 + reflection * 165), 120, 220, 245));
+        GlassRoot.BorderBrush = new SolidColorBrush(Color.FromArgb(
+            (byte)Math.Clamp(65 + reflection * 165, 0, 255), 120, 220, 245));
         GlassRoot.Effect = new System.Windows.Media.Effects.DropShadowEffect
         {
-            BlurRadius = 12 + BlurSlider.Value * 0.22 + reflection * 10,
-            ShadowDepth = 3, Direction = 270, Opacity = 0.22 + reflection * 0.28,
+            BlurRadius = 12 + blur * 0.22 + reflection * 10,
+            ShadowDepth = 3,
+            Direction = 270,
+            Opacity = 0.22 + reflection * 0.28,
             Color = Color.FromRgb(0, 210, 245)
         };
     }
