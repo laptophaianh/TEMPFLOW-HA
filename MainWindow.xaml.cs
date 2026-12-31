@@ -61,6 +61,8 @@ public partial class MainWindow : Window
         public double Transparency { get; set; } = 45;
         public double Blur { get; set; } = 75;
         public double Refraction { get; set; } = 60;
+        public double WindowWidth { get; set; } = 1120;
+        public double WindowHeight { get; set; } = 700;
         public string Normal { get; set; } = "#00E5FF";
         public string Warm { get; set; } = "#FF9100";
         public string Hot { get; set; } = "#FF3D00";
@@ -95,6 +97,8 @@ public partial class MainWindow : Window
         applyingSettings = true;
         settings = LoadSettings();
         gamingMode = settings.GamingMode;
+        Width = Math.Clamp(settings.WindowWidth, 760, 1600);
+        Height = Math.Clamp(settings.WindowHeight, 300, 1100);
         DisplayModeBox.SelectedIndex = Math.Clamp(settings.DisplayMode, 0, 2);
         PlacementBox.SelectedIndex = Math.Clamp(settings.Placement, 0, 5);
         OpacitySlider.Value = settings.Transparency;
@@ -153,6 +157,8 @@ public partial class MainWindow : Window
             settings.Transparency = OpacitySlider.Value;
             settings.Blur = BlurSlider.Value;
             settings.Refraction = RefractionSlider.Value;
+            settings.WindowWidth = Width;
+            settings.WindowHeight = Height;
             settings.Normal = NormalColorBox.Text;
             settings.Warm = WarmColorBox.Text;
             settings.Hot = HotColorBox.Text;
@@ -189,7 +195,8 @@ public partial class MainWindow : Window
             if (id == HotkeyId)
             {
                 manuallyHidden = false;
-                if (IsVisible) Hide(); else { Show(); WindowState = WindowState.Normal; Activate(); }
+                if (WindowState == WindowState.Minimized) { WindowState = WindowState.Normal; Activate(); }
+                else WindowState = WindowState.Minimized;
                 handled = true;
             }
             else if (id == HotkeyId + 5)
@@ -621,7 +628,7 @@ public partial class MainWindow : Window
         return JsonSerializer.Serialize(payload);
     }
     private void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-    private void HideClick(object sender, RoutedEventArgs e) { manuallyHidden = true; Hide(); }
+    private void HideClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void CloseClick(object sender, RoutedEventArgs e) => Close();
     protected override async void OnClosed(EventArgs e)
     {
