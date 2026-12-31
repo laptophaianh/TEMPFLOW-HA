@@ -12,7 +12,6 @@ permissions:
 
 jobs:
   build:
-    # Public repository: use GitHub-hosted Windows runner.
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -36,19 +35,43 @@ jobs:
       - name: Build
         run: dotnet build TEMPFLOW.HUD.csproj --configuration Release --no-restore -r win-x64
 
+      # Publish all runtime files beside the EXE. This avoids single-file extraction
+      # failures caused by antivirus/temp-folder permissions on some Windows PCs.
       - name: Publish self-contained Windows x64
-        run: dotnet publish TEMPFLOW.HUD.csproj --configuration Release --no-restore -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
+        run: dotnet publish TEMPFLOW.HUD.csproj --configuration Release --no-restore -r win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false --output publish
 
-      - name: Verify published executable
+      - name: Verify executable and runtime payload
         shell: pwsh
         run: |
-          if (-not (Test-Path "publish/TEMPFLOW.HUD.exe")) { throw "Published executable was not found." }
+          $exe = "publish/TEMPFLOW.HUD.exe"
+          if (-not (Test-Path $exe)) { throw "Published executable was not found." }
+          $size = (Get-Item $exe).Length
+          if ($size -lt 100000) { throw "Executable is unexpectedly small: $size bytes" }
+          if (-not (Test-Path "publish/TEMPFLOW.HUD.dll")) { throw "Application assembly is missing." }
           Get-ChildItem publish | Format-Table Name, Length
+
+      - name: Windows startup smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD/publish/TEMPFLOW.HUD.exe" -WorkingDirectory "$PWD/publish" -PassThru
+          Start-Sleep -Seconds 10
+          $p.Refresh()
+          if ($p.HasExited) {
+            throw "TEMPFLOW.HUD exited during startup. Exit code: $($p.ExitCode)"
+          }
+          Stop-Process -Id $p.Id -Force
+          Write-Host "Startup smoke test passed: application remained running for 10 seconds."
+
+      - name: Package portable ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "publish/*" -DestinationPath "TEMPFLOW-HA-Windows-x64.zip" -CompressionLevel Optimal
+          Get-Item "TEMPFLOW-HA-Windows-x64.zip" | Format-List Name, Length
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TEMPFLOW-HA-Windows-x64
-          path: publish/
+          name: TEMPFLOW-HA-Windows-x64-Portable
+          path: TEMPFLOW-HA-Windows-x64.zip
           if-no-files-found: error
           retention-days: 14
