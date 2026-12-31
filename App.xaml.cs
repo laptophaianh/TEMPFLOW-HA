@@ -12,7 +12,7 @@ public partial class App : Application
         {
             WriteStartupError(e.Exception);
             MessageBox.Show(
-                "TEMPFLOW-HA gặp lỗi khi khởi động hoặc đang chạy. Nhật ký lỗi đã được lưu tại:\\n" + LogPath + "\\n\\n" + e.Exception.Message,
+                "TEMPFLOW-HA gặp lỗi khi khởi động hoặc đang chạy. Nhật ký lỗi đã được lưu tại:\n" + LogPath + "\n\n" + e.Exception.Message,
                 "TEMPFLOW-HA – lỗi ứng dụng", MessageBoxButton.OK, MessageBoxImage.Error);
             e.Handled = true;
         };
@@ -38,8 +38,8 @@ public partial class App : Application
             var folder = Path.GetDirectoryName(LogPath)!;
             Directory.CreateDirectory(folder);
             File.AppendAllText(LogPath,
-                "\\n================ " + DateTime.Now.ToString("O") + " ================\\n" +
-                exception + "\\n");
+                "\n================ " + DateTime.Now.ToString("O") + " ================\n" +
+                exception + "\n");
         }
         catch { }
     }
