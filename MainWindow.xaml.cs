@@ -104,9 +104,6 @@ public partial class MainWindow : Window
         OpacitySlider.Value = settings.Transparency;
         BlurSlider.Value = settings.Blur;
         RefractionSlider.Value = settings.Refraction;
-        NormalColorBox.Text = settings.Normal;
-        WarmColorBox.Text = settings.Warm;
-        HotColorBox.Text = settings.Hot;
         NormalColorButton.Content = settings.Normal; NormalColorButton.Background = new SolidColorBrush(ParseAccent(settings.Normal));
         WarmColorButton.Content = settings.Warm; WarmColorButton.Background = new SolidColorBrush(ParseAccent(settings.Warm));
         HotColorButton.Content = settings.Hot; HotColorButton.Background = new SolidColorBrush(ParseAccent(settings.Hot));
@@ -159,9 +156,9 @@ public partial class MainWindow : Window
             settings.Refraction = RefractionSlider.Value;
             settings.WindowWidth = Width;
             settings.WindowHeight = Height;
-            settings.Normal = NormalColorBox.Text;
-            settings.Warm = WarmColorBox.Text;
-            settings.Hot = HotColorBox.Text;
+            settings.Normal = NormalColorButton.Content?.ToString() ?? "#00E5FF";
+            settings.Warm = WarmColorButton.Content?.ToString() ?? "#FF9100";
+            settings.Hot = HotColorButton.Content?.ToString() ?? "#FF3D00";
             settings.IconPack = iconPack;
             settings.ClickThrough = ClickThroughCheck.IsChecked == true;
             settings.AlwaysOnTop = TopmostCheck.IsChecked == true;
@@ -445,9 +442,6 @@ public partial class MainWindow : Window
             case "Hot": HotColorButton.Content = color; HotColorButton.Background = new SolidColorBrush(ParseAccent(color)); break;
             default: NormalColorButton.Content = color; NormalColorButton.Background = new SolidColorBrush(ParseAccent(color)); break;
         }
-        NormalColorBox.Text = NormalColorButton.Content?.ToString() ?? "#00E5FF";
-        WarmColorBox.Text = WarmColorButton.Content?.ToString() ?? "#FF9100";
-        HotColorBox.Text = HotColorButton.Content?.ToString() ?? "#FF3D00";
         ApplyColors(true);
         ColorPalettePopup.IsOpen = false;
     }
@@ -475,12 +469,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            normalColor = ParseAccent(NormalColorBox.Text);
-            warmColor = ParseAccent(WarmColorBox.Text);
-            hotColor = ParseAccent(HotColorBox.Text);
-            NormalColorBox.Text = normalColor.ToString();
-            WarmColorBox.Text = warmColor.ToString();
-            HotColorBox.Text = hotColor.ToString();
+            normalColor = ParseAccent(NormalColorButton.Content?.ToString() ?? "#00E5FF");
+            warmColor = ParseAccent(WarmColorButton.Content?.ToString() ?? "#FF9100");
+            hotColor = ParseAccent(HotColorButton.Content?.ToString() ?? "#FF3D00");
             RefreshSensors();
             if (save) QueueSaveSettings();
         }
@@ -568,7 +559,6 @@ public partial class MainWindow : Window
         applyingSettings = true;
         DisplayModeBox.SelectedIndex = 0; PlacementBox.SelectedIndex = 3;
         OpacitySlider.Value = 45; BlurSlider.Value = 75; RefractionSlider.Value = 60;
-        NormalColorBox.Text = "#00E5FF"; WarmColorBox.Text = "#FF9100"; HotColorBox.Text = "#FF3D00";
         NormalColorButton.Content = "#00E5FF"; NormalColorButton.Background = new SolidColorBrush(ParseAccent("#00E5FF"));
         WarmColorButton.Content = "#FF9100"; WarmColorButton.Background = new SolidColorBrush(ParseAccent("#FF9100"));
         HotColorButton.Content = "#FF3D00"; HotColorButton.Background = new SolidColorBrush(ParseAccent("#FF3D00"));
