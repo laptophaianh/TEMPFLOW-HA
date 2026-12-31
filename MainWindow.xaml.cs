@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private IReadOnlyList<SensorReading> lastReadings = Array.Empty<SensorReading>();
     private bool settingsOpen, gamingMode, telemetryPaused, headerHidden, manuallyHidden, applyingSettings;
     private string iconPack = "liquid";
+    private string activeColorTarget = "Normal";
     private Color normalColor = Color.FromRgb(0, 229, 255), warmColor = Color.FromRgb(255, 145, 0), hotColor = Color.FromRgb(255, 61, 0);
     private HwndSource? hwndSource;
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -102,6 +103,9 @@ public partial class MainWindow : Window
         NormalColorBox.Text = settings.Normal;
         WarmColorBox.Text = settings.Warm;
         HotColorBox.Text = settings.Hot;
+        NormalColorButton.Content = settings.Normal; NormalColorButton.Background = new SolidColorBrush(ParseAccent(settings.Normal));
+        WarmColorButton.Content = settings.Warm; WarmColorButton.Background = new SolidColorBrush(ParseAccent(settings.Warm));
+        HotColorButton.Content = settings.Hot; HotColorButton.Background = new SolidColorBrush(ParseAccent(settings.Hot));
         IconPackBox.SelectedIndex = settings.IconPack switch { "neon" => 1, "metallic" => 2, _ => 0 };
         ClickThroughCheck.IsChecked = settings.ClickThrough;
         TopmostCheck.IsChecked = settings.AlwaysOnTop;
@@ -417,6 +421,48 @@ public partial class MainWindow : Window
             Color = Color.FromRgb(0, 210, 245)
         };
     }
+    private void ColorPickerClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        activeColorTarget = button.Tag?.ToString() ?? "Normal";
+        ColorPalettePopup.PlacementTarget = button;
+        ColorPalettePopup.IsOpen = true;
+    }
+
+    private void PaletteColorClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string color) return;
+        switch (activeColorTarget)
+        {
+            case "Warm": WarmColorButton.Content = color; WarmColorButton.Background = new SolidColorBrush(ParseAccent(color)); break;
+            case "Hot": HotColorButton.Content = color; HotColorButton.Background = new SolidColorBrush(ParseAccent(color)); break;
+            default: NormalColorButton.Content = color; NormalColorButton.Background = new SolidColorBrush(ParseAccent(color)); break;
+        }
+        NormalColorBox.Text = NormalColorButton.Content?.ToString() ?? "#00E5FF";
+        WarmColorBox.Text = WarmColorButton.Content?.ToString() ?? "#FF9100";
+        HotColorBox.Text = HotColorButton.Content?.ToString() ?? "#FF3D00";
+        ApplyColors(true);
+        ColorPalettePopup.IsOpen = false;
+    }
+
+    private void SizeDownClick(object sender, RoutedEventArgs e)
+    {
+        Width = Math.Max(760, Width - 100);
+        Height = Math.Max(300, Height - 60);
+        PlaceHud();
+        QueueSaveSettings();
+    }
+
+    private void SizeUpClick(object sender, RoutedEventArgs e)
+    {
+        Width = Math.Min(1600, Width + 100);
+        Height = Math.Min(1100, Height + 60);
+        PlaceHud();
+        QueueSaveSettings();
+    }
+
+    private void MinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
     private void ApplyColorsClick(object sender, RoutedEventArgs e) => ApplyColors(true);
     private void ApplyColors(bool save)
     {
@@ -454,7 +500,7 @@ public partial class MainWindow : Window
     private void ApplyClickThrough()
     {
         if (!IsLoaded || hwndSource == null) return;
-        long style = GetWindowLongPtr(hwndSource.Handle, GwlExStyle).ToInt64() | WsExToolWindow;
+        long style = GetWindowLongPtr(hwndSource.Handle, GwlExStyle).ToInt64() & ~WsExToolWindow;
         if (ClickThroughCheck.IsChecked == true && !settingsOpen) style |= WsExTransparent | WsExNoActivate;
         else style &= ~(WsExTransparent | WsExNoActivate);
         SetWindowLongPtr(hwndSource.Handle, GwlExStyle, new IntPtr(style));
@@ -516,6 +562,9 @@ public partial class MainWindow : Window
         DisplayModeBox.SelectedIndex = 0; PlacementBox.SelectedIndex = 3;
         OpacitySlider.Value = 45; BlurSlider.Value = 75; RefractionSlider.Value = 60;
         NormalColorBox.Text = "#00E5FF"; WarmColorBox.Text = "#FF9100"; HotColorBox.Text = "#FF3D00";
+        NormalColorButton.Content = "#00E5FF"; NormalColorButton.Background = new SolidColorBrush(ParseAccent("#00E5FF"));
+        WarmColorButton.Content = "#FF9100"; WarmColorButton.Background = new SolidColorBrush(ParseAccent("#FF9100"));
+        HotColorButton.Content = "#FF3D00"; HotColorButton.Background = new SolidColorBrush(ParseAccent("#FF3D00"));
         IconPackBox.SelectedIndex = 0;
         ClickThroughCheck.IsChecked = false; TopmostCheck.IsChecked = true; GamingModeCheck.IsChecked = false; AutoHideCheck.IsChecked = true;
         applyingSettings = false;
