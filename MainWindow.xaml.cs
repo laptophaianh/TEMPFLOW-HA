@@ -226,7 +226,8 @@ public partial class MainWindow : Window
                     : data.ToArray();
             foreach (var reading in visible.Where(x => x != null)) SensorGrid.Children.Add(Card(reading!));
             SensorGrid.Columns = mode == 0 ? 3 : mode == 1 ? 6 : 4;
-            StatusText.Text = telemetryPaused ? "PAUSED" : $"LIVE • {DateTime.Now:HH:mm:ss} • {(gamingMode ? "GAMING" : "1s")}";
+            StatusText.Text = telemetryPaused ? "PAUSED" : $"LIVE • {DateTime.Now:HH:mm:ss} • {(gamingMode ? "GAMING" : "1s")}" + (monitor.InitializationWarning != null ? " • SENSOR WARNING" : "");
+            StatusText.ToolTip = monitor.InitializationWarning;
         }
         catch (Exception ex) { StatusText.Text = "Sensor error: " + ex.Message; }
     }
