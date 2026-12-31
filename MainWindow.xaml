@@ -20,8 +20,9 @@
      <Button Content="Ⅱ" ToolTip="Tạm dừng / tiếp tục" Click="PauseClick" Style="{StaticResource HeaderButton}"/>
      <Button Content="▤" ToolTip="Đổi chế độ hiển thị" Click="CompactClick" Style="{StaticResource HeaderButton}"/>
      <Button Content="⚙" ToolTip="Cài đặt HUD" Click="SettingsClick" Style="{StaticResource HeaderButton}"/>
-     <Button Content="⌃" ToolTip="Ẩn / hiện tiêu đề" Click="HideHeaderClick" Style="{StaticResource HeaderButton}"/>
-     <Button Content="—" ToolTip="Ẩn HUD (Ctrl+Alt+H để hiện)" Click="HideClick" Style="{StaticResource HeaderButton}"/>
+     <Button Content="A−" ToolTip="Thu nhỏ HUD" Click="SizeDownClick" Style="{StaticResource HeaderButton}"/>
+     <Button Content="A+" ToolTip="Phóng to HUD" Click="SizeUpClick" Style="{StaticResource HeaderButton}"/>
+     <Button Content="—" ToolTip="Thu nhỏ xuống thanh tác vụ" Click="MinimizeClick" Style="{StaticResource HeaderButton}"/>
      <Button Content="×" ToolTip="Thoát" Click="CloseClick" Style="{StaticResource HeaderButton}"/>
     </StackPanel>
    </Grid>
@@ -62,11 +63,30 @@
      </Border>
      <TextBlock Text="TEXT &amp; ALERT COLORS" Margin="0,13,0,5" FontWeight="SemiBold" Foreground="#A9D9EA"/>
      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <StackPanel Grid.Column="0" Margin="2"><TextBlock Text="Normal" Foreground="#BFEAF5" FontSize="10"/><TextBox x:Name="NormalColorBox" Text="#00E5FF" Padding="5" Background="#243B4C" Foreground="White"/></StackPanel>
-      <StackPanel Grid.Column="1" Margin="2"><TextBlock Text="Warm" Foreground="#BFEAF5" FontSize="10"/><TextBox x:Name="WarmColorBox" Text="#FF9100" Padding="5" Background="#243B4C" Foreground="White"/></StackPanel>
-      <StackPanel Grid.Column="2" Margin="2"><TextBlock Text="Hot" Foreground="#BFEAF5" FontSize="10"/><TextBox x:Name="HotColorBox" Text="#FF3D00" Padding="5" Background="#243B4C" Foreground="White"/></StackPanel>
+      <StackPanel Grid.Column="0" Margin="2"><TextBlock Text="Normal" Foreground="#BFEAF5" FontSize="10"/><Button x:Name="NormalColorButton" Content="#00E5FF" Tag="Normal" Click="ColorPickerClick" Padding="8" Background="#00E5FF" Foreground="#071522" FontWeight="Bold"/></StackPanel>
+      <StackPanel Grid.Column="1" Margin="2"><TextBlock Text="Warm" Foreground="#BFEAF5" FontSize="10"/><Button x:Name="WarmColorButton" Content="#FF9100" Tag="Warm" Click="ColorPickerClick" Padding="8" Background="#FF9100" Foreground="#071522" FontWeight="Bold"/></StackPanel>
+      <StackPanel Grid.Column="2" Margin="2"><TextBlock Text="Hot" Foreground="#BFEAF5" FontSize="10"/><Button x:Name="HotColorButton" Content="#FF3D00" Tag="Hot" Click="ColorPickerClick" Padding="8" Background="#FF3D00" Foreground="White" FontWeight="Bold"/></StackPanel>
      </Grid>
-     <Button Content="ÁP DỤNG MÀU" Click="ApplyColorsClick" Margin="0,5,0,0" Padding="8" Style="{StaticResource GlassActionButton}"/>
+     <Popup x:Name="ColorPalettePopup" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+      <Border Background="#F20A1424" BorderBrush="#99A5EFFF" BorderThickness="1" CornerRadius="14" Padding="10">
+       <StackPanel><TextBlock Text="CHỌN MÀU" Foreground="White" FontWeight="Bold" Margin="3,0,0,7"/>
+        <UniformGrid Columns="6">
+         <Button Content=" " Tag="#00E5FF" Background="#00E5FF" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#38BDF8" Background="#38BDF8" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#2563EB" Background="#2563EB" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#8B5CF6" Background="#8B5CF6" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#EC4899" Background="#EC4899" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#F43F5E" Background="#F43F5E" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#FF3D00" Background="#FF3D00" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#FF9100" Background="#FF9100" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#FACC15" Background="#FACC15" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#22C55E" Background="#22C55E" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#14B8A6" Background="#14B8A6" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+         <Button Content=" " Tag="#FFFFFF" Background="#FFFFFF" Click="PaletteColorClick" Width="30" Height="30" Margin="3"/>
+        </UniformGrid>
+       </StackPanel>
+      </Border>
+     </Popup>
      <TextBlock Text="Ngưỡng nhiệt: Normal dưới 65°C  •  Warm 65–79°C  •  Hot từ 80°C" Foreground="#91BFD2" FontSize="9" Margin="2,5,0,0"/>
      <TextBlock Text="3D ICON PACK" Margin="0,13,0,5" FontWeight="SemiBold" Foreground="#A9D9EA"/>
      <ComboBox x:Name="IconPackBox" SelectedIndex="0" SelectionChanged="IconPackChanged">
